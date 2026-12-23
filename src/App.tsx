@@ -1,0 +1,339 @@
+import {
+  Utensils,
+  Droplets,
+  Dumbbell,
+  ClipboardList,
+  LayoutDashboard,
+  History,
+} from "lucide-react";
+import FoodLog from "./pages/FoodLog";
+import Hydration from "./pages/Hydration";
+import DailyLog from "./pages/DailyLog";
+import HistoryPage from "./pages/History";
+import type { FoodEntry } from "./types/food";
+import { useEffect, useState } from "react";
+import type { WaterEntry } from "./pages/Hydration";
+import type { DailyEntry } from "./pages/DailyLog";
+
+function App() {
+  const [activePage, setActivePage] = useState("Dashboard");
+  const [foodEntries, setFoodEntries] = useState<FoodEntry[]>(() => {
+    const saved = localStorage.getItem("matfuel-food-entries");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [waterEntries, setWaterEntries] = useState<WaterEntry[]>(() => {
+    const saved = localStorage.getItem("matfuel-water-entries");
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [dailyEntries, setDailyEntries] = useState<DailyEntry[]>(() => {
+    const saved = localStorage.getItem("matfuel-daily-entries");
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    if (activePage === "Dashboard") {
+      const saved = localStorage.getItem("matfuel-food-entries");
+      setFoodEntries(saved ? JSON.parse(saved) : []);
+
+      const savedWater = localStorage.getItem("matfuel-water-entries");
+      setWaterEntries(savedWater ? JSON.parse(savedWater) : []);
+
+      const savedDaily = localStorage.getItem("matfuel-daily-entries");
+      setDailyEntries(savedDaily ? JSON.parse(savedDaily) : []);
+    }
+  }, [activePage]);
+
+  const today = new Date().toLocaleDateString();
+
+  const todaysFoodEntries = foodEntries.filter((entry) => entry.date === today);
+
+  const todaysCalories = todaysFoodEntries.reduce(
+    (total, entry) => total + (entry.calories ?? 0),
+    0,
+  );
+  const todaysWaterEntries = waterEntries.filter(
+    (entry) => entry.date === today,
+  );
+
+  const todaysWater = todaysWaterEntries.reduce(
+    (total, entry) => total + entry.amount,
+    0,
+  );
+  const latestWeightEntry = [...dailyEntries]
+    .filter((entry) => entry.weight?.trim())
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-[#355580] via-[#1B3157] to-[#101B35] text-[#F0E8D7]">
+      <div className="flex min-h-screen">
+        {/* Sidebar */}
+        <aside className="hidden w-64 flex-col border-r border-white/10 bg-[#101B35]/70 p-6 md:flex">
+          <div className="mb-12">
+            <h1 className="text-3xl font-bold tracking-wide">
+              Mat<span className="text-[#D6AD55]">Fuel</span>
+            </h1>
+            <p className="mt-1 text-xs tracking-widest text-white/50">
+              ATHLETE TRACKER
+            </p>
+          </div>
+
+          <nav className="space-y-3">
+            <button
+              onClick={() => setActivePage("Dashboard")}
+              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 transition ${
+                activePage === "Dashboard"
+                  ? "bg-[#D6AD55]/15 text-[#D6AD55]"
+                  : "text-white/60 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <LayoutDashboard size={20} />
+              Dashboard
+            </button>
+
+            <button
+              onClick={() => setActivePage("Food Log")}
+              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 transition ${
+                activePage === "Food Log"
+                  ? "bg-[#D6AD55]/15 text-[#D6AD55]"
+                  : "text-white/60 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Utensils size={20} />
+              Food Log
+            </button>
+
+            <button
+              onClick={() => setActivePage("Hydration")}
+              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 transition ${
+                activePage === "Hydration"
+                  ? "bg-[#D6AD55]/15 text-[#D6AD55]"
+                  : "text-white/60 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Droplets size={20} />
+              Hydration
+            </button>
+
+            <button
+              onClick={() => setActivePage("Daily Log")}
+              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 transition ${
+                activePage === "Daily Log"
+                  ? "bg-[#D6AD55]/15 text-[#D6AD55]"
+                  : "text-white/60 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <ClipboardList size={20} />
+              Daily Log
+            </button>
+
+            <button
+              onClick={() => setActivePage("History")}
+              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 transition ${
+                activePage === "History"
+                  ? "bg-[#D6AD55]/15 text-[#D6AD55]"
+                  : "text-white/60 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <History size={20} />
+              History
+            </button>
+          </nav>
+
+          <div className="mt-auto border-t border-white/10 pt-5">
+            <p className="text-xs text-white/40">FAMILY WORKSPACE</p>
+            <p className="mt-2 text-sm text-white/80">Shared Athlete Profile</p>
+          </div>
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 p-5 pb-28 md:p-10">
+          {/* Header */}
+          <header className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-medium text-[#D6AD55]">
+                TUESDAY, DECEMBER 22
+              </h2>
+              <p className="mt-1 text-sm text-white/50">
+                Family Athlete Tracker
+              </p>
+            </div>
+
+            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6AD55]/30 bg-[#1B3157] font-semibold text-[#D6AD55]">
+              MF
+            </div>
+          </header>
+
+          {activePage === "Dashboard" ? (
+            <>
+              {/* Welcome */}
+              <section className="mt-12">
+                <p className="text-sm font-medium text-[#D6AD55]">
+                  YOUR DAILY JOURNAL
+                </p>
+                <h1 className="mt-1 text-3xl font-bold md:mt-2 md:text-4xl">Welcome to MatFuel</h1>
+                <p className="mt-3 max-w-xl text-sm leading-6 text-white/60">
+                  Keep your daily food, hydration, and activity records
+                  organized in one place.
+                </p>
+              </section>
+
+              {/* Dashboard Cards */}
+              <section className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                <button
+                  onClick={() => setActivePage("Food Log")}
+                  className="group relative w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#355580]/80 to-[#1B3157]/80 p-6 text-left shadow-lg shadow-black/10 transition duration-200 hover:-translate-y-1 hover:border-[#D6AD55]/40"
+                >
+                  <p className="text-sm text-white/60">Food Journal</p>
+                  <h3 className="mt-4 text-2xl font-semibold">Food Log</h3>
+                  <Utensils className="mb-4 text-[#D6AD55]" size={28} />
+                  <p className="mt-2 text-sm text-white/50">
+                    Record meals and saved foods.
+                  </p>
+
+                  {/* Food details reveal */}
+                  <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-br from-[#355580] to-[#1B3157] p-6 opacity-100 transition duration-300 md:pointer-events-none md:opacity-0 md:group-hover:opacity-100">
+                    <p className="text-sm font-semibold tracking-wider text-[#D6AD55]">
+                      TODAY'S FOOD
+                    </p>
+
+                    <h3 className="mt-2 text-3xl font-bold">
+                      {todaysCalories.toLocaleString()} calories
+                    </h3>
+                    {todaysFoodEntries.length > 3 && (
+                      <p className="mt-2 text-xs text-white/50">
+                        +{todaysFoodEntries.length - 3} more entries
+                      </p>
+                    )}
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => setActivePage("Hydration")}
+                  className="group relative w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#355580]/80 to-[#1B3157]/80 p-6 text-left shadow-lg shadow-black/10 transition duration-200 hover:-translate-y-1 hover:border-[#D6AD55]/40"
+                >
+                  <p className="text-sm text-white/60">Hydration</p>
+                  <h3 className="mt-4 text-2xl font-semibold">Water Log</h3>
+                  <Droplets className="mb-4 text-[#D6AD55]" size={28} />
+                  <p className="mt-2 text-sm text-white/50">
+                    Record daily water intake.
+                  </p>
+
+                  {/* Water details reveal */}
+                  <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-br from-[#355580] to-[#1B3157] p-6 opacity-100 transition duration-300 md:pointer-events-none md:opacity-0 md:group-hover:opacity-100">
+                    <p className="text-sm font-semibold tracking-wider text-[#D6AD55]">
+                      TODAY'S HYDRATION
+                    </p>
+
+                    <h3 className="mt-2 text-3xl font-bold">
+                      {todaysWater.toLocaleString()} oz
+                    </h3>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => setActivePage("Daily Log")}
+                  className="group relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#355580]/80 to-[#1B3157]/80 p-6 text-left shadow-lg shadow-black/10 transition duration-200 hover:-translate-y-1 hover:border-[#D6AD55]/40"
+                >
+                  <p className="text-sm text-white/60">Daily Records</p>
+                  <h3 className="mt-4 text-2xl font-semibold">Weight</h3>
+                  <ClipboardList className="mb-4 text-[#D6AD55]" size={28} />
+                  <p className="mt-2 text-sm text-white/50">
+                    Review recorded weight check-ins.
+                  </p>
+
+                  <div className="absolute inset-0 flex flex-col justify-center bg-[#1B3157]/95 p-6 opacity-100 transition duration-200 md:pointer-events-none md:opacity-0 md:group-hover:opacity-100">
+                    <p className="text-sm font-medium tracking-wider text-[#D6AD55]">
+                      LATEST WEIGHT
+                    </p>
+                    <h3 className="mt-3 text-3xl font-bold text-white">
+                      {latestWeightEntry
+                        ? `${latestWeightEntry.weight} lbs`
+                        : "No weight recorded"}
+                    </h3>
+                  </div>
+                </button>
+              </section>
+            </>
+          ) : activePage === "Food Log" ? (
+            <section className="mt-10">
+              <FoodLog />
+            </section>
+          ) : activePage === "Hydration" ? (
+            <section className="mt-10">
+              <Hydration />
+            </section>
+          ) : activePage === "Daily Log" ? (
+            <section className="mt-10">
+              <DailyLog />
+            </section>
+          ) : activePage === "History" ? (
+            <section className="mt-10">
+              <HistoryPage />
+            </section>
+          ) : null}
+          {/* Mobile Navigation */}
+          <nav className="fixed bottom-0 left-0 z-50 w-full border-t border-white/10 bg-[#101B35]/95 px-2 py-3 backdrop-blur-lg md:hidden">
+            <div className="flex items-center justify-around">
+              <button
+                onClick={() => setActivePage("Dashboard")}
+                className={`flex flex-col items-center gap-1 ${
+                  activePage === "Dashboard"
+                    ? "text-[#D6AD55]"
+                    : "text-white/50"
+                }`}
+              >
+                <LayoutDashboard size={21} />
+                <span className="text-[10px] font-medium">Home</span>
+              </button>
+
+              <button
+                onClick={() => setActivePage("Food Log")}
+                className={`flex flex-col items-center gap-1 ${
+                  activePage === "Food Log" ? "text-[#D6AD55]" : "text-white/50"
+                }`}
+              >
+                <Utensils size={21} />
+                <span className="text-[10px] font-medium">Food</span>
+              </button>
+
+              <button
+                onClick={() => setActivePage("Hydration")}
+                className={`flex flex-col items-center gap-1 ${
+                  activePage === "Hydration"
+                    ? "text-[#D6AD55]"
+                    : "text-white/50"
+                }`}
+              >
+                <Droplets size={21} />
+                <span className="text-[10px]">Water</span>
+              </button>
+
+              <button
+                onClick={() => setActivePage("Daily Log")}
+                className={`flex flex-col items-center gap-1 ${
+                  activePage === "Daily Log"
+                    ? "text-[#D6AD55]"
+                    : "text-white/50"
+                }`}
+              >
+                <ClipboardList size={21} />
+                <span className="text-[10px]">Daily Log</span>
+              </button>
+
+              <button
+                onClick={() => setActivePage("History")}
+                className={`flex flex-col items-center gap-1 ${
+                  activePage === "History" ? "text-[#D6AD55]" : "text-white/50"
+                }`}
+              >
+                <History size={21} />
+                <span className="text-[10px]">History</span>
+              </button>
+            </div>
+          </nav>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default App;
