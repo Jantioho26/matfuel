@@ -58,7 +58,7 @@ const handleEditCheckIn = (entry: DailyEntry) => {
   setEditingEntryId(entry.id);
   setDate(entry.date);
   setCheckInTime(entry.checkInTime);
-  setWeight(entry.weight);
+  setWeight(entry.weight ?? "");
   setEnergy(entry.energy);
   setSleep(entry.sleep);
   setNotes(entry.notes);

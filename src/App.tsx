@@ -1,7 +1,6 @@
 import {
   Utensils,
   Droplets,
-  Dumbbell,
   ClipboardList,
   LayoutDashboard,
   History,
