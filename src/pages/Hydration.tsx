@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Droplets, Plus, Trash2, Pencil } from "lucide-react";
+import { supabase } from "../lib/supabase";
 
 export interface WaterEntry {
   id: string;
@@ -8,9 +9,15 @@ export interface WaterEntry {
   date: string;
 }
 
-function Hydration() {
+interface HydrationProps {
+  familyId: string;
+}
+
+function Hydration({ familyId }: HydrationProps) {
   const [amount, setAmount] = useState("8");
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [dataLoading, setDataLoading] = useState(true);
+const [dataError, setDataError] = useState("");
 
   const [entries, setEntries] = useState<WaterEntry[]>(() => {
     const saved = localStorage.getItem("matfuel-water-entries");
@@ -20,40 +27,88 @@ function Hydration() {
     new Date().toISOString().split("T")[0],
   );
 
-  useEffect(() => {
-    localStorage.setItem("matfuel-water-entries", JSON.stringify(entries));
-  }, [entries]);
-  const handleAddWater = () => {
-    if (Number(amount) <= 0) return;
+  
+  const handleAddWater = async () => {
+  if (Number(amount) <= 0) return;
 
-    const now = new Date();
+  const now = new Date();
 
-    const newEntry: WaterEntry = {
-      id: crypto.randomUUID(),
-      amount: Number(amount),
-      date: new Date(`${waterDate}T12:00:00`).toLocaleDateString(),
-      time: now.toLocaleTimeString([], {
-        hour: "numeric",
-        minute: "2-digit",
-      }),
-    };
+  const entryTime = now.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
-    if (editingEntryId) {
-      setEntries((current) =>
-        current.map((entry) =>
-          entry.id === editingEntryId
-            ? { ...newEntry, id: editingEntryId, time: entry.time }
-            : entry,
-        ),
-      );
-      setEditingEntryId(null);
-    } else {
-      setEntries((current) => [newEntry, ...current]);
-    }
-    setAmount("8");
-    setWaterDate(new Date().toISOString().split("T")[0]);
-    setEditingEntryId(null);
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    setDataError("Please sign in again to save this water entry.");
+    return;
+  }
+
+  const entryData = {
+    family_id: familyId,
+    created_by: user.id,
+    amount: Number(amount),
+    entry_date: waterDate,
+    entry_time: entryTime,
   };
+
+  let data;
+  let error;
+
+  if (editingEntryId) {
+    const result = await supabase
+      .from("water_entries")
+      .update(entryData)
+      .eq("id", editingEntryId)
+      .eq("family_id", familyId)
+      .select()
+      .single();
+
+    data = result.data;
+    error = result.error;
+  } else {
+    const result = await supabase
+      .from("water_entries")
+      .insert(entryData)
+      .select()
+      .single();
+
+    data = result.data;
+    error = result.error;
+  }
+
+  if (error || !data) {
+    console.error("Error saving water entry:", error);
+    setDataError("Couldn't save this water entry. Please try again.");
+    return;
+  }
+
+  const savedEntry: WaterEntry = {
+    id: data.id,
+    amount: Number(data.amount),
+    date: new Date(`${data.entry_date}T12:00:00`).toLocaleDateString(),
+    time: data.entry_time,
+  };
+
+  if (editingEntryId) {
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === editingEntryId ? savedEntry : entry,
+      ),
+    );
+  } else {
+    setEntries((current) => [savedEntry, ...current]);
+  }
+
+  setDataError("");
+  setAmount("8");
+  setWaterDate(new Date().toISOString().split("T")[0]);
+  setEditingEntryId(null);
+};
   const handleEditWater = (entry: WaterEntry) => {
     setEditingEntryId(entry.id);
     setAmount(String(entry.amount));
@@ -61,6 +116,25 @@ function Hydration() {
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const handleDeleteWater = async (id: string) => {
+  const { error } = await supabase
+    .from("water_entries")
+    .delete()
+    .eq("id", id)
+    .eq("family_id", familyId);
+
+  if (error) {
+    console.error("Error deleting water entry:", error);
+    setDataError("Couldn't delete this water entry. Please try again.");
+    return;
+  }
+
+  setEntries((current) =>
+    current.filter((entry) => entry.id !== id),
+  );
+
+  setDataError("");
+};
   const today = new Date().toLocaleDateString();
 
   const todayEntries = entries.filter((entry) => entry.date === today);
@@ -69,9 +143,50 @@ function Hydration() {
     (total, entry) => total + entry.amount,
     0,
   );
+  useEffect(() => {
+  const loadWaterEntries = async () => {
+    setDataLoading(true);
+    setDataError("");
+
+    const { data, error } = await supabase
+      .from("water_entries")
+      .select("*")
+      .eq("family_id", familyId)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error loading water entries:", error);
+      setDataError("Couldn't load your family's water entries.");
+      setDataLoading(false);
+      return;
+    }
+
+    const sharedEntries: WaterEntry[] = (data ?? []).map((entry) => ({
+      id: entry.id,
+      amount: Number(entry.amount),
+      date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
+      time: entry.entry_time,
+    }));
+
+    setEntries(sharedEntries);
+    setDataLoading(false);
+  };
+
+  loadWaterEntries();
+}, [familyId]);
 
   return (
     <div className="space-y-8">
+        {dataLoading && (
+  <p className="text-center text-sm text-white/50">
+    Loading your family's hydration data...
+  </p>
+)}
+{dataError && (
+  <p className="text-center text-sm text-red-400">
+    {dataError}
+  </p>
+)}
       <div>
         <p className="text-sm font-medium tracking-wider text-[#D6AD55]">
           DAILY JOURNAL
@@ -194,11 +309,7 @@ function Hydration() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setEntries((current) =>
-                        current.filter((item) => item.id !== entry.id),
-                      )
-                    }
+                    onClick={() => handleDeleteWater(entry.id)}
                     className="rounded-lg p-2 text-white/40 transition hover:bg-red-500/10 hover:text-red-400"
                     aria-label="Delete water entry"
                   >

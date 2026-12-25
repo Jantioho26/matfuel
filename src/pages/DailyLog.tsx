@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Trash2, Pencil } from "lucide-react";
+import { supabase } from "../lib/supabase";
 
 export interface DailyEntry {
   id: string;
@@ -10,9 +11,15 @@ export interface DailyEntry {
   sleep: string;
   notes: string;
 }
-function DailyLog() {
+interface DailyLogProps {
+  familyId: string;
+}
+
+function DailyLog({ familyId }: DailyLogProps) {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [dataLoading, setDataLoading] = useState(true);
+const [dataError, setDataError] = useState("");
 
   const [checkInTime, setCheckInTime] = useState("Morning");
   const [weight, setWeight] = useState("");
@@ -24,46 +31,135 @@ function DailyLog() {
     return saved ? JSON.parse(saved) : [];
   });
   useEffect(() => {
-    localStorage.setItem("matfuel-daily-entries", JSON.stringify(entries));
-  }, [entries]);
-  const handleSaveCheckIn = () => {
-  const newEntry: DailyEntry = {
-    id: editingEntryId ?? crypto.randomUUID(),
-    date,
-    checkInTime,
-    weight,
+  const loadDailyEntries = async () => {
+    setDataLoading(true);
+    setDataError("");
+
+    const { data, error } = await supabase
+      .from("daily_entries")
+      .select("*")
+      .eq("family_id", familyId)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error loading daily entries:", error);
+      setDataError("Couldn't load your family's daily entries.");
+      setDataLoading(false);
+      return;
+    }
+
+    const sharedEntries: DailyEntry[] = (data ?? []).map((entry) => ({
+      id: entry.id,
+      date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
+      checkInTime: entry.check_in_time,
+      weight: entry.weight ?? "",
+      energy: entry.energy,
+      sleep: entry.sleep,
+      notes: entry.notes ?? "",
+    }));
+
+    setEntries(sharedEntries);
+    setDataLoading(false);
+  };
+
+  loadDailyEntries();
+}, [familyId]);
+  const handleSaveCheckIn = async () => {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    setDataError("Please sign in again to save your check-in.");
+    return;
+  }
+
+  const entryData = {
+    family_id: familyId,
+    created_by: user.id,
+    entry_date: date,
+    check_in_time: checkInTime,
+    weight: weight || null,
     energy,
     sleep,
     notes,
   };
 
+  let data;
+  let error;
+
+  if (editingEntryId) {
+    const result = await supabase
+      .from("daily_entries")
+      .update(entryData)
+      .eq("id", editingEntryId)
+      .eq("family_id", familyId)
+      .select()
+      .single();
+
+    data = result.data;
+    error = result.error;
+  } else {
+    const result = await supabase
+      .from("daily_entries")
+      .insert(entryData)
+      .select()
+      .single();
+
+    data = result.data;
+    error = result.error;
+  }
+
+  if (error || !data) {
+    console.error("Error saving daily check-in:", error);
+    setDataError("Couldn't save your check-in. Please try again.");
+    return;
+  }
+
+  const savedEntry: DailyEntry = {
+    id: data.id,
+    date: new Date(`${data.entry_date}T12:00:00`).toLocaleDateString(),
+    checkInTime: data.check_in_time,
+    weight: data.weight ?? "",
+    energy: data.energy,
+    sleep: data.sleep,
+    notes: data.notes ?? "",
+  };
+
   if (editingEntryId) {
     setEntries((current) =>
       current.map((entry) =>
-        entry.id === editingEntryId ? newEntry : entry,
+        entry.id === editingEntryId ? savedEntry : entry,
       ),
     );
-    setEditingEntryId(null);
   } else {
-    setEntries((current) => [newEntry, ...current]);
+    setEntries((current) => [savedEntry, ...current]);
   }
 
+  setDataError("");
   setNotes("");
   setWeight("");
+  setEditingEntryId(null);
 };
-  const handleDeleteCheckIn = (id: string) => {
-    setEntries((current) => current.filter((entry) => entry.id !== id));
-  };
-const handleEditCheckIn = (entry: DailyEntry) => {
-  setEditingEntryId(entry.id);
-  setDate(entry.date);
-  setCheckInTime(entry.checkInTime);
-  setWeight(entry.weight ?? "");
-  setEnergy(entry.energy);
-  setSleep(entry.sleep);
-  setNotes(entry.notes);
+const handleDeleteCheckIn = async (id: string) => {
+  const { error } = await supabase
+    .from("daily_entries")
+    .delete()
+    .eq("id", id)
+    .eq("family_id", familyId);
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (error) {
+    console.error("Error deleting daily check-in:", error);
+    setDataError("Couldn't delete this check-in. Please try again.");
+    return;
+  }
+
+  setEntries((current) =>
+    current.filter((entry) => entry.id !== id),
+  );
+
+  setDataError("");
 };
   return (
     <div className="space-y-8">

@@ -13,13 +13,67 @@ import type { FoodEntry } from "./types/food";
 import { useEffect, useState } from "react";
 import type { WaterEntry } from "./pages/Hydration";
 import type { DailyEntry } from "./pages/DailyLog";
+import Auth from "./pages/Auth";
+import { supabase } from "./lib/supabase";
+import type { Session } from "@supabase/supabase-js";
+import ProfileSetup from "./pages/ProfileSetup";
+import FamilySetup from "./pages/FamilySetup";
 
 function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [familyId, setFamilyId] = useState<string | null>(null);
+const [familyLoading, setFamilyLoading] = useState(true);
+ 
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const loadFamily = async () => {
+      if (!session) {
+        setFamilyId(null);
+        setFamilyLoading(false);
+        return;
+      }
+
+      setFamilyLoading(true);
+
+      const { data, error } = await supabase
+        .from("family_members")
+        .select("family_id")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Error loading family:", error);
+        setFamilyId(null);
+      } else {
+        setFamilyId(data?.family_id ?? null);
+      }
+
+      setFamilyLoading(false);
+    };
+
+    loadFamily();
+  }, [session]);
+  
   const [activePage, setActivePage] = useState("Dashboard");
   const [foodEntries, setFoodEntries] = useState<FoodEntry[]>(() => {
-    const saved = localStorage.getItem("matfuel-food-entries");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const saved = localStorage.getItem("matfuel-food-entries");
+  return saved ? JSON.parse(saved) : [];
+});
   const [waterEntries, setWaterEntries] = useState<WaterEntry[]>(() => {
     const saved = localStorage.getItem("matfuel-water-entries");
     return saved ? JSON.parse(saved) : [];
@@ -30,18 +84,104 @@ function App() {
   });
 
   useEffect(() => {
-    if (activePage === "Dashboard") {
-      const saved = localStorage.getItem("matfuel-food-entries");
-      setFoodEntries(saved ? JSON.parse(saved) : []);
+  if (activePage === "Dashboard" && familyId) {
+  const loadFoodEntries = async () => {
+  const { data, error } = await supabase
+    .from("food_entries")
+    .select("*")
+    .eq("family_id", familyId)
+    .order("created_at", { ascending: false });
 
-      const savedWater = localStorage.getItem("matfuel-water-entries");
-      setWaterEntries(savedWater ? JSON.parse(savedWater) : []);
+  if (error) {
+    console.error("Error loading dashboard food entries:", error);
+    return;
+  }
 
-      const savedDaily = localStorage.getItem("matfuel-daily-entries");
-      setDailyEntries(savedDaily ? JSON.parse(savedDaily) : []);
-    }
-  }, [activePage]);
+  const sharedEntries: FoodEntry[] = (data ?? []).map((entry) => ({
+    id: entry.id,
+    foodName: entry.food_name,
+    amount: Number(entry.amount),
+    unit: entry.unit,
+    meal: entry.meal,
+    date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
+    time: entry.entry_time,
+    notes: entry.notes ?? "",
+    calories: Number(entry.calories ?? 0),
+    createdBy: entry.created_by_label || "Family",
+  }));
 
+  setFoodEntries(sharedEntries);
+};
+  const loadWaterEntries = async () => {
+      const { data, error } = await supabase
+        .from("water_entries")
+        .select("*")
+        .eq("family_id", familyId)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Error loading dashboard water entries:", error);
+        return;
+      }
+
+      const sharedEntries: WaterEntry[] = (data ?? []).map((entry) => ({
+        id: entry.id,
+        amount: Number(entry.amount),
+        date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
+        time: entry.entry_time,
+      }));
+
+      setWaterEntries(sharedEntries);
+    };
+loadFoodEntries();
+    loadWaterEntries();
+  }
+}, [activePage, familyId]);
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#101B35] text-[#D6AD55]">
+        Loading MatFuel...
+      </div>
+    );
+  }
+  if (session && familyLoading) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#101B35] text-[#D6AD55]">
+      Loading Family Workspace...
+    </div>
+  );
+}
+
+  if (!session) {
+    return <Auth />;
+  }
+  if (!session.user.user_metadata.full_name) {
+    return <ProfileSetup />;
+  }
+  if (!familyId) {
+  return (
+    <FamilySetup
+      onFamilyCreated={() => {
+        setFamilyLoading(true);
+        supabase
+          .from("family_members")
+          .select("family_id")
+          .eq("user_id", session.user.id)
+          .single()
+          .then(({ data, error }) => {
+            if (error) {
+              console.error("Error loading new family:", error);
+              setFamilyLoading(false);
+              return;
+            }
+
+            setFamilyId(data.family_id);
+            setFamilyLoading(false);
+          });
+      }}
+    />
+  );
+}
   const today = new Date().toLocaleDateString();
 
   const todaysFoodEntries = foodEntries.filter((entry) => entry.date === today);
@@ -156,8 +296,14 @@ function App() {
               </p>
             </div>
 
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6AD55]/30 bg-[#1B3157] font-semibold text-[#D6AD55]">
-              MF
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-medium text-white/80">
+                {session.user.user_metadata.full_name}
+              </span>
+
+              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6AD55]/30 bg-[#1B3157] font-semibold text-[#D6AD55]">
+                {session.user.user_metadata.full_name?.charAt(0).toUpperCase()}
+              </div>
             </div>
           </header>
 
@@ -168,7 +314,9 @@ function App() {
                 <p className="text-sm font-medium text-[#D6AD55]">
                   YOUR DAILY JOURNAL
                 </p>
-                <h1 className="mt-1 text-3xl font-bold md:mt-2 md:text-4xl">Welcome to MatFuel</h1>
+                <h1 className="mt-1 text-3xl font-bold md:mt-2 md:text-4xl">
+                  Welcome to MatFuel
+                </h1>
                 <p className="mt-3 max-w-xl text-sm leading-6 text-white/60">
                   Keep your daily food, hydration, and activity records
                   organized in one place.
@@ -254,15 +402,15 @@ function App() {
             </>
           ) : activePage === "Food Log" ? (
             <section className="mt-10">
-              <FoodLog />
+             <FoodLog familyId={familyId} />
             </section>
           ) : activePage === "Hydration" ? (
             <section className="mt-10">
-              <Hydration />
+         <Hydration familyId={familyId} />
             </section>
           ) : activePage === "Daily Log" ? (
             <section className="mt-10">
-              <DailyLog />
+            <DailyLog familyId={familyId} />
             </section>
           ) : activePage === "History" ? (
             <section className="mt-10">
