@@ -18,16 +18,21 @@ import { supabase } from "./lib/supabase";
 import type { Session } from "@supabase/supabase-js";
 import ProfileSetup from "./pages/ProfileSetup";
 import FamilySetup from "./pages/FamilySetup";
+import * as XLSX from "xlsx";
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [familyLoading, setFamilyLoading] = useState(true);
+  const [exportRange, setExportRange] = useState("all");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [profileName, setProfileName] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
+      setProfileName(data.session?.user.user_metadata.full_name ?? "");
       setAuthLoading(false);
     });
 
@@ -35,6 +40,7 @@ function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
+      setProfileName(session?.user.user_metadata.full_name ?? "");
     });
 
     return () => subscription.unsubscribe();
@@ -228,6 +234,103 @@ function App() {
   const latestWeightEntry = [...dailyEntries]
     .filter((entry) => entry.weight?.trim())
     .sort((a, b) => b.date.localeCompare(a.date))[0];
+
+  const handleExportExcel = () => {
+    const allDates = Array.from(
+      new Set([
+        ...foodEntries.map((entry) => entry.date),
+        ...waterEntries.map((entry) => entry.date),
+        ...dailyEntries.map((entry) => entry.date),
+      ]),
+    );
+
+    if (allDates.length === 0) {
+      alert("There is no data to export yet.");
+      return;
+    }
+
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+
+    const cutoffDate = new Date();
+    cutoffDate.setHours(0, 0, 0, 0);
+
+    if (exportRange === "7") {
+      cutoffDate.setDate(cutoffDate.getDate() - 6);
+    } else if (exportRange === "30") {
+      cutoffDate.setDate(cutoffDate.getDate() - 29);
+    }
+
+    const filteredDates = allDates.filter((date) => {
+      if (exportRange === "all") return true;
+
+      const entryDate = new Date(date);
+      return entryDate >= cutoffDate && entryDate <= today;
+    });
+
+    const sortedDates = filteredDates.sort(
+      (a, b) => new Date(a).getTime() - new Date(b).getTime(),
+    );
+    const exportData = sortedDates.map((date) => {
+      const foods = foodEntries.filter((entry) => entry.date === date);
+      const waters = waterEntries.filter((entry) => entry.date === date);
+      const checkIns = dailyEntries.filter((entry) => entry.date === date);
+
+      const calories = foods.reduce(
+        (total, entry) => total + (entry.calories ?? 0),
+        0,
+      );
+
+      const waterTotal = waters.reduce(
+        (total, entry) => total + entry.amount,
+        0,
+      );
+
+      const weightEntry = checkIns.find((entry) => entry.weight?.trim());
+
+      return {
+        Date: date,
+        "Weight (lbs)": weightEntry?.weight ?? "",
+        "Total Calories": calories,
+        "Water (oz)": waterTotal,
+        Energy: checkIns.map((entry) => entry.energy).join(", "),
+        Sleep: checkIns.map((entry) => entry.sleep).join(", "),
+        "Food Details": foods
+          .map(
+            (entry) =>
+              `${entry.meal}: ${entry.foodName} (${entry.amount} ${entry.unit})`,
+          )
+          .join("; "),
+        Notes: checkIns
+          .map((entry) => entry.notes)
+          .filter(Boolean)
+          .join("; "),
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(workbook, worksheet, "MatFuel Data");
+
+    XLSX.writeFile(workbook, "MatFuel-Data.xlsx");
+  };
+
+  const handleSaveProfile = async () => {
+    const { error } = await supabase.auth.updateUser({
+      data: {
+        full_name: profileName.trim(),
+      },
+    });
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    alert("Profile updated successfully!");
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#355580] via-[#1B3157] to-[#101B35] text-[#F0E8D7]">
       <div className="flex min-h-screen">
@@ -324,13 +427,78 @@ function App() {
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="text-sm font-medium text-white/80">
-                {session.user.user_metadata.full_name}
-              </span>
+              <select
+                value={exportRange}
+                onChange={(e) => setExportRange(e.target.value)}
+                className="rounded-xl border border-white/10 bg-[#101B35] px-3 py-2 text-sm text-white outline-none focus:border-[#D6AD55]"
+              >
+                <option value="7">Last 7 Days</option>
+                <option value="30">Last 30 Days</option>
+                <option value="all">All History</option>
+              </select>
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                className="rounded-xl border border-[#D6AD55]/30 bg-[#D6AD55]/10 px-4 py-2 text-sm font-semibold text-[#D6AD55] transition hover:bg-[#D6AD55]/20 hover:shadow-lg hover:shadow-[#D6AD55]/10"
+              >
+                Export to Excel
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+                className="flex items-center gap-3 rounded-xl px-2 py-1 transition hover:bg-white/5"
+              >
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+                    className="flex items-center gap-3 rounded-xl px-2 py-1 transition hover:bg-white/5"
+                  >
+                    <span className="text-sm font-medium text-white/80">
+                      {session.user.user_metadata.full_name}
+                    </span>
 
-              <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6AD55]/30 bg-[#1B3157] font-semibold text-[#D6AD55]">
-                {session.user.user_metadata.full_name?.charAt(0).toUpperCase()}
-              </div>
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6AD55]/30 bg-[#1B3157] font-semibold text-[#D6AD55]">
+                      {session.user.user_metadata.full_name
+                        ?.charAt(0)
+                        .toUpperCase()}
+                    </div>
+                  </button>
+
+                  {profileMenuOpen && (
+                    <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-white/10 bg-[#101B35] p-2 shadow-xl">
+                      <div className="border-b border-white/10 px-3 py-2">
+                        <p className="text-sm font-semibold text-white">
+                          {session.user.user_metadata.full_name}
+                        </p>
+                        <p className="mt-1 text-xs text-white/50">
+                          {session.user.email}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActivePage("Profile");
+                          setProfileMenuOpen(false);
+                        }}
+                        className="w-full rounded-lg px-3 py-2 text-left text-sm text-white/80 transition hover:bg-white/5"
+                      >
+                        My Profile
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await supabase.auth.signOut();
+                          setProfileMenuOpen(false);
+                        }}
+                        className="mt-2 w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 transition hover:bg-red-500/10"
+                      >
+                        Sign Out
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </button>
             </div>
           </header>
 
@@ -442,6 +610,40 @@ function App() {
           ) : activePage === "History" ? (
             <section className="mt-10">
               <HistoryPage />
+            </section>
+          ) : activePage === "Profile" ? (
+            <section className="mt-10">
+              <div className="mx-auto max-w-2xl rounded-2xl border border-white/10 bg-[#101B35] p-6">
+                <h2 className="text-xl font-semibold text-white">My Profile</h2>
+
+                <p className="mt-2 text-sm text-white/50">
+                  Manage your account information.
+                </p>
+
+                <div className="mt-6 space-y-4">
+                  <div>
+                    <label className="text-sm text-white/50">Name</label>
+                    <input
+                      type="text"
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      className="mt-2 w-full rounded-xl border border-white/10 bg-[#0B1730] px-4 py-3 text-white outline-none focus:border-[#D6AD55]"
+                    />
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-white/50">Email</p>
+                    <p className="mt-1 text-white">{session.user.email}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveProfile}
+                  className="mt-6 rounded-xl bg-[#D6AD55] px-5 py-3 font-semibold text-[#101B35] transition hover:brightness-110"
+                >
+                  Save Changes
+                </button>
+              </div>
             </section>
           ) : null}
           {/* Mobile Navigation */}
