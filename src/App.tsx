@@ -28,6 +28,7 @@ function App() {
   const [exportRange, setExportRange] = useState("all");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileName, setProfileName] = useState("");
+  const [profileSaved, setProfileSaved] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -328,9 +329,8 @@ function App() {
       return;
     }
 
-    alert("Profile updated successfully!");
+    setProfileSaved(true);
   };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#355580] via-[#1B3157] to-[#101B35] text-[#F0E8D7]">
       <div className="flex min-h-screen">
@@ -626,7 +626,10 @@ function App() {
                     <input
                       type="text"
                       value={profileName}
-                      onChange={(e) => setProfileName(e.target.value)}
+                      onChange={(e) => {
+                        setProfileName(e.target.value);
+                        setProfileSaved(false);
+                      }}
                       className="mt-2 w-full rounded-xl border border-white/10 bg-[#0B1730] px-4 py-3 text-white outline-none focus:border-[#D6AD55]"
                     />
                   </div>
@@ -636,6 +639,11 @@ function App() {
                     <p className="mt-1 text-white">{session.user.email}</p>
                   </div>
                 </div>
+                {profileSaved && (
+                  <p className="mt-3 text-sm font-medium text-green-400">
+                    Profile updated successfully!
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={handleSaveProfile}
