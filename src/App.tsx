@@ -23,8 +23,8 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [familyId, setFamilyId] = useState<string | null>(null);
-const [familyLoading, setFamilyLoading] = useState(true);
- 
+  const [familyLoading, setFamilyLoading] = useState(true);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
@@ -68,12 +68,12 @@ const [familyLoading, setFamilyLoading] = useState(true);
 
     loadFamily();
   }, [session]);
-  
+
   const [activePage, setActivePage] = useState("Dashboard");
   const [foodEntries, setFoodEntries] = useState<FoodEntry[]>(() => {
-  const saved = localStorage.getItem("matfuel-food-entries");
-  return saved ? JSON.parse(saved) : [];
-});
+    const saved = localStorage.getItem("matfuel-food-entries");
+    return saved ? JSON.parse(saved) : [];
+  });
   const [waterEntries, setWaterEntries] = useState<WaterEntry[]>(() => {
     const saved = localStorage.getItem("matfuel-water-entries");
     return saved ? JSON.parse(saved) : [];
@@ -84,59 +84,86 @@ const [familyLoading, setFamilyLoading] = useState(true);
   });
 
   useEffect(() => {
-  if (activePage === "Dashboard" && familyId) {
-  const loadFoodEntries = async () => {
-  const { data, error } = await supabase
-    .from("food_entries")
-    .select("*")
-    .eq("family_id", familyId)
-    .order("created_at", { ascending: false });
+    if (activePage === "Dashboard" && familyId) {
+      const loadFoodEntries = async () => {
+        const { data, error } = await supabase
+          .from("food_entries")
+          .select("*")
+          .eq("family_id", familyId)
+          .order("created_at", { ascending: false });
 
-  if (error) {
-    console.error("Error loading dashboard food entries:", error);
-    return;
-  }
+        if (error) {
+          console.error("Error loading dashboard food entries:", error);
+          return;
+        }
 
-  const sharedEntries: FoodEntry[] = (data ?? []).map((entry) => ({
-    id: entry.id,
-    foodName: entry.food_name,
-    amount: Number(entry.amount),
-    unit: entry.unit,
-    meal: entry.meal,
-    date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
-    time: entry.entry_time,
-    notes: entry.notes ?? "",
-    calories: Number(entry.calories ?? 0),
-    createdBy: entry.created_by_label || "Family",
-  }));
+        const sharedEntries: FoodEntry[] = (data ?? []).map((entry) => ({
+          id: entry.id,
+          foodName: entry.food_name,
+          amount: Number(entry.amount),
+          unit: entry.unit,
+          meal: entry.meal,
+          date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
+          time: entry.entry_time,
+          notes: entry.notes ?? "",
+          calories: Number(entry.calories ?? 0),
+          createdBy: entry.created_by_label || "Family",
+        }));
 
-  setFoodEntries(sharedEntries);
-};
-  const loadWaterEntries = async () => {
-      const { data, error } = await supabase
-        .from("water_entries")
-        .select("*")
-        .eq("family_id", familyId)
-        .order("created_at", { ascending: false });
+        setFoodEntries(sharedEntries);
+      };
+      const loadWaterEntries = async () => {
+        const { data, error } = await supabase
+          .from("water_entries")
+          .select("*")
+          .eq("family_id", familyId)
+          .order("created_at", { ascending: false });
 
-      if (error) {
-        console.error("Error loading dashboard water entries:", error);
-        return;
-      }
+        if (error) {
+          console.error("Error loading dashboard water entries:", error);
+          return;
+        }
 
-      const sharedEntries: WaterEntry[] = (data ?? []).map((entry) => ({
-        id: entry.id,
-        amount: Number(entry.amount),
-        date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
-        time: entry.entry_time,
-      }));
+        const sharedEntries: WaterEntry[] = (data ?? []).map((entry) => ({
+          id: entry.id,
+          amount: Number(entry.amount),
+          date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
+          time: entry.entry_time,
+        }));
 
-      setWaterEntries(sharedEntries);
-    };
-loadFoodEntries();
-    loadWaterEntries();
-  }
-}, [activePage, familyId]);
+        setWaterEntries(sharedEntries);
+      };
+
+      const loadDailyEntries = async () => {
+        const { data, error } = await supabase
+          .from("daily_entries")
+          .select("*")
+          .eq("family_id", familyId)
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          console.error("Error loading dashboard daily entries:", error);
+          return;
+        }
+
+        const sharedEntries: DailyEntry[] = (data ?? []).map((entry) => ({
+          id: entry.id,
+          date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
+          checkInTime: entry.check_in_time,
+          weight: entry.weight ?? "",
+          energy: entry.energy,
+          sleep: entry.sleep,
+          notes: entry.notes ?? "",
+        }));
+
+        setDailyEntries(sharedEntries);
+      };
+
+      loadFoodEntries();
+      loadWaterEntries();
+      loadDailyEntries();
+    }
+  }, [activePage, familyId]);
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#101B35] text-[#D6AD55]">
@@ -145,12 +172,12 @@ loadFoodEntries();
     );
   }
   if (session && familyLoading) {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-[#101B35] text-[#D6AD55]">
-      Loading Family Workspace...
-    </div>
-  );
-}
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#101B35] text-[#D6AD55]">
+        Loading Family Workspace...
+      </div>
+    );
+  }
 
   if (!session) {
     return <Auth />;
@@ -159,29 +186,29 @@ loadFoodEntries();
     return <ProfileSetup />;
   }
   if (!familyId) {
-  return (
-    <FamilySetup
-      onFamilyCreated={() => {
-        setFamilyLoading(true);
-        supabase
-          .from("family_members")
-          .select("family_id")
-          .eq("user_id", session.user.id)
-          .single()
-          .then(({ data, error }) => {
-            if (error) {
-              console.error("Error loading new family:", error);
-              setFamilyLoading(false);
-              return;
-            }
+    return (
+      <FamilySetup
+        onFamilyCreated={() => {
+          setFamilyLoading(true);
+          supabase
+            .from("family_members")
+            .select("family_id")
+            .eq("user_id", session.user.id)
+            .single()
+            .then(({ data, error }) => {
+              if (error) {
+                console.error("Error loading new family:", error);
+                setFamilyLoading(false);
+                return;
+              }
 
-            setFamilyId(data.family_id);
-            setFamilyLoading(false);
-          });
-      }}
-    />
-  );
-}
+              setFamilyId(data.family_id);
+              setFamilyLoading(false);
+            });
+        }}
+      />
+    );
+  }
   const today = new Date().toLocaleDateString();
 
   const todaysFoodEntries = foodEntries.filter((entry) => entry.date === today);
@@ -402,15 +429,15 @@ loadFoodEntries();
             </>
           ) : activePage === "Food Log" ? (
             <section className="mt-10">
-             <FoodLog familyId={familyId} />
+              <FoodLog familyId={familyId} />
             </section>
           ) : activePage === "Hydration" ? (
             <section className="mt-10">
-         <Hydration familyId={familyId} />
+              <Hydration familyId={familyId} />
             </section>
           ) : activePage === "Daily Log" ? (
             <section className="mt-10">
-            <DailyLog familyId={familyId} />
+              <DailyLog familyId={familyId} />
             </section>
           ) : activePage === "History" ? (
             <section className="mt-10">

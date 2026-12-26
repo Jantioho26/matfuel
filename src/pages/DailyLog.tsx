@@ -50,7 +50,7 @@ const [dataError, setDataError] = useState("");
 
     const sharedEntries: DailyEntry[] = (data ?? []).map((entry) => ({
       id: entry.id,
-      date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
+      date: entry.entry_date,
       checkInTime: entry.check_in_time,
       weight: entry.weight ?? "",
       energy: entry.energy,
@@ -119,7 +119,7 @@ const [dataError, setDataError] = useState("");
 
   const savedEntry: DailyEntry = {
     id: data.id,
-    date: new Date(`${data.entry_date}T12:00:00`).toLocaleDateString(),
+  date: data.entry_date,  
     checkInTime: data.check_in_time,
     weight: data.weight ?? "",
     energy: data.energy,
@@ -161,8 +161,32 @@ const handleDeleteCheckIn = async (id: string) => {
 
   setDataError("");
 };
+
+const handleEditCheckIn = (entry: DailyEntry) => {
+  setEditingEntryId(entry.id);
+  setDate(entry.date);
+  setCheckInTime(entry.checkInTime);
+  setWeight(entry.weight ?? "");
+  setEnergy(entry.energy);
+  setSleep(entry.sleep);
+  setNotes(entry.notes);
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
   return (
     <div className="space-y-8">
+        {dataLoading && (
+      <p className="text-center text-sm text-white/50">
+        Loading your family's daily log...
+      </p>
+    )}
+
+    {dataError && (
+      <p className="text-center text-sm text-red-400">
+        {dataError}
+      </p>
+    )}
       <div>
         <p className="text-sm font-medium tracking-wider text-[#D6AD55]">
           DAILY JOURNAL
