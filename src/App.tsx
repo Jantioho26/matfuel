@@ -414,7 +414,7 @@ function App() {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 p-5 pb-28 md:p-10">
+      <main className="min-w-0 flex-1 overflow-x-hidden p-4 pb-28 sm:p-5 md:p-10">
           {/* Header */}
           <header className="flex items-center justify-between">
             <div>
@@ -426,79 +426,83 @@ function App() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              <select
-                value={exportRange}
-                onChange={(e) => setExportRange(e.target.value)}
-                className="rounded-xl border border-white/10 bg-[#101B35] px-3 py-2 text-sm text-white outline-none focus:border-[#D6AD55]"
-              >
-                <option value="7">Last 7 Days</option>
-                <option value="30">Last 30 Days</option>
-                <option value="all">All History</option>
-              </select>
-              <button
-                type="button"
-                onClick={handleExportExcel}
-                className="rounded-xl border border-[#D6AD55]/30 bg-[#D6AD55]/10 px-4 py-2 text-sm font-semibold text-[#D6AD55] transition hover:bg-[#D6AD55]/20 hover:shadow-lg hover:shadow-[#D6AD55]/10"
-              >
-                Export to Excel
-              </button>
+            <div className="relative">
               <button
                 type="button"
                 onClick={() => setProfileMenuOpen(!profileMenuOpen)}
                 className="flex items-center gap-3 rounded-xl px-2 py-1 transition hover:bg-white/5"
               >
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-                    className="flex items-center gap-3 rounded-xl px-2 py-1 transition hover:bg-white/5"
-                  >
-                    <span className="text-sm font-medium text-white/80">
-                      {session.user.user_metadata.full_name}
-                    </span>
+                <span className="hidden text-sm font-medium text-white/80 sm:block">
+                  {session.user.user_metadata.full_name}
+                </span>
 
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6AD55]/30 bg-[#1B3157] font-semibold text-[#D6AD55]">
-                      {session.user.user_metadata.full_name
-                        ?.charAt(0)
-                        .toUpperCase()}
-                    </div>
-                  </button>
-
-                  {profileMenuOpen && (
-                    <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-white/10 bg-[#101B35] p-2 shadow-xl">
-                      <div className="border-b border-white/10 px-3 py-2">
-                        <p className="text-sm font-semibold text-white">
-                          {session.user.user_metadata.full_name}
-                        </p>
-                        <p className="mt-1 text-xs text-white/50">
-                          {session.user.email}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActivePage("Profile");
-                          setProfileMenuOpen(false);
-                        }}
-                        className="w-full rounded-lg px-3 py-2 text-left text-sm text-white/80 transition hover:bg-white/5"
-                      >
-                        My Profile
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await supabase.auth.signOut();
-                          setProfileMenuOpen(false);
-                        }}
-                        className="mt-2 w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 transition hover:bg-red-500/10"
-                      >
-                        Sign Out
-                      </button>
-                    </div>
-                  )}
+                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6AD55]/30 bg-[#1B3157] font-semibold text-[#D6AD55]">
+                  {session.user.user_metadata.full_name
+                    ?.charAt(0)
+                    .toUpperCase()}
                 </div>
               </button>
+
+              {profileMenuOpen && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-white/10 bg-[#101B35] p-2 shadow-xl">
+                  <div className="border-b border-white/10 px-3 py-2">
+                    <p className="text-sm font-semibold text-white">
+                      {session.user.user_metadata.full_name}
+                    </p>
+                    <p className="mt-1 text-xs text-white/50">
+                      {session.user.email}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePage("Profile");
+                      setProfileMenuOpen(false);
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-white/80 transition hover:bg-white/5"
+                  >
+                    My Profile
+                  </button>
+
+                  <div className="my-2 border-t border-white/10" />
+
+                  <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white/40">
+                    Export Your Data
+                  </p>
+
+                  <select
+                    value={exportRange}
+                    onChange={(e) => setExportRange(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#0B1730] px-3 py-2 text-sm text-white outline-none focus:border-[#D6AD55]"
+                  >
+                    <option value="7">Last 7 Days</option>
+                    <option value="30">Last 30 Days</option>
+                    <option value="all">All History</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={handleExportExcel}
+                    className="mt-2 w-full rounded-xl border border-[#D6AD55]/30 bg-[#D6AD55]/10 px-4 py-2 text-sm font-semibold text-[#D6AD55] transition hover:bg-[#D6AD55]/20"
+                  >
+                    Export to Excel
+                  </button>
+
+                  <div className="my-2 border-t border-white/10" />
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await supabase.auth.signOut();
+                      setProfileMenuOpen(false);
+                    }}
+                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 transition hover:bg-red-500/10"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              )}
             </div>
           </header>
 
