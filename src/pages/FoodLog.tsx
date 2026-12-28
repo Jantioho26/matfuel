@@ -525,7 +525,7 @@ const totalCalories = todayEntries.reduce(
               type="date"
               value={foodDate}
               onChange={(e) => setFoodDate(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#101B35] px-4 py-3 text-white outline-none focus:border-[#D6AD55]"
+              className="block w-full min-w-0 max-w-full box-border rounded-xl border border-white/10 bg-[#101B35] px-2 py-3 text-white outline-none focus:border-[#D6AD55]"
             />
           </div>
           <div>
