@@ -30,6 +30,13 @@ button {
   cursor: pointer;
 }
 
+input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 input[type="date"]::-webkit-calendar-picker-indicator {
   filter: invert(75%) sepia(45%) saturate(500%) hue-rotate(5deg);
   cursor: pointer;

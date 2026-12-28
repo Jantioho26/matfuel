@@ -414,12 +414,18 @@ function App() {
         </aside>
 
         {/* Main Content */}
-      <main className="min-w-0 flex-1 overflow-x-hidden p-4 pb-28 sm:p-5 md:p-10">
+        <main className="min-w-0 flex-1 overflow-x-hidden p-4 pb-28 sm:p-5 md:p-10">
           {/* Header */}
           <header className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-medium text-[#D6AD55]">
-                TUESDAY, DECEMBER 22
+                {new Date()
+                  .toLocaleDateString("en-US", {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                  })
+                  .toUpperCase()}
               </h2>
               <p className="mt-1 text-sm text-white/50">
                 Family Athlete Tracker
@@ -513,9 +519,9 @@ function App() {
                 <p className="text-sm font-medium text-[#D6AD55]">
                   YOUR DAILY JOURNAL
                 </p>
-                <h1 className="mt-1 text-3xl font-bold md:mt-2 md:text-4xl">
-                  Welcome to MatFuel
-                </h1>
+                <p className="mt-1 text-3xl md:text-4xl font-semibold text-white">
+                  Welcome, {profileName || "there"}!
+                </p>
                 <p className="mt-3 max-w-xl text-sm leading-6 text-white/60">
                   Keep your daily food, hydration, and activity records
                   organized in one place.
