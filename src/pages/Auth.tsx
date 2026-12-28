@@ -16,10 +16,19 @@ export default function Auth() {
 
     try {
       if (isSignUp) {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-        });
+        const inviteToken = new URLSearchParams(
+  window.location.search,
+).get("invite");
+
+const { data, error } = await supabase.auth.signUp({
+  email,
+  password,
+  options: {
+    emailRedirectTo: inviteToken
+      ? `${window.location.origin}/?invite=${encodeURIComponent(inviteToken)}`
+      : window.location.origin,
+  },
+});
 
         if (error) throw error;
 

@@ -10,7 +10,7 @@ import Hydration from "./pages/Hydration";
 import DailyLog from "./pages/DailyLog";
 import HistoryPage from "./pages/History";
 import type { FoodEntry } from "./types/food";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { WaterEntry } from "./pages/Hydration";
 import type { DailyEntry } from "./pages/DailyLog";
 import Auth from "./pages/Auth";
@@ -29,6 +29,11 @@ function App() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profileSaved, setProfileSaved] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteSending, setInviteSending] = useState(false);
+  const [inviteMessage, setInviteMessage] = useState("");
+  const [inviteError, setInviteError] = useState("");
+  const inviteHandled = useRef(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -57,6 +62,39 @@ function App() {
 
       setFamilyLoading(true);
 
+      // Check whether this person arrived through an invitation link.
+      const inviteToken = new URLSearchParams(window.location.search).get(
+        "invite",
+      );
+
+      if (inviteToken && !inviteHandled.current) {
+        inviteHandled.current = true;
+
+        // Remove the token from the browser address bar.
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname,
+        );
+
+        // Accept the invitation.
+        const { error: inviteAcceptError } = await supabase.functions.invoke(
+          "accept-family-invitation",
+          {
+            body: { token: inviteToken },
+          },
+        );
+
+        if (inviteAcceptError) {
+          console.error("Error accepting invitation:", inviteAcceptError);
+
+          setInviteError(inviteAcceptError.message);
+          setFamilyLoading(false);
+          return;
+        }
+      }
+
+      // Load the person's family membership.
       const { data, error } = await supabase
         .from("family_members")
         .select("family_id")
@@ -191,6 +229,29 @@ function App() {
   }
   if (!session.user.user_metadata.full_name) {
     return <ProfileSetup />;
+  }
+  if (inviteError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#101B35] px-5 text-[#F0E8D7]">
+        <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
+          <h2 className="text-2xl font-bold text-[#D6AD55]">
+            Invitation Error
+          </h2>
+
+          <p className="mt-4 text-sm text-white/70">{inviteError}</p>
+
+          <button
+            onClick={() => {
+              setInviteError("");
+              window.location.href = "/";
+            }}
+            className="mt-6 rounded-xl bg-[#D6AD55] px-6 py-3 font-semibold text-[#101B35] transition hover:brightness-110"
+          >
+            Return to MatFuel
+          </button>
+        </div>
+      </div>
+    );
   }
   if (!familyId) {
     return (
@@ -330,6 +391,40 @@ function App() {
     }
 
     setProfileSaved(true);
+  };
+  const handleSendInvitation = async () => {
+    if (!inviteEmail.trim()) {
+      setInviteMessage("Please enter an email address.");
+      return;
+    }
+
+    setInviteSending(true);
+    setInviteMessage("");
+
+    const { data, error } = await supabase.functions.invoke(
+      "send-family-invitation",
+      {
+        body: {
+          email: inviteEmail.trim().toLowerCase(),
+        },
+      },
+    );
+
+    if (error) {
+      setInviteMessage(error.message || "Could not send the invitation.");
+      setInviteSending(false);
+      return;
+    }
+
+    if (data?.error) {
+      setInviteMessage(data.error);
+      setInviteSending(false);
+      return;
+    }
+
+    setInviteMessage("Invitation sent successfully!");
+    setInviteEmail("");
+    setInviteSending(false);
   };
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#355580] via-[#1B3157] to-[#101B35] text-[#F0E8D7]">
@@ -660,6 +755,46 @@ function App() {
                   className="mt-6 rounded-xl bg-[#D6AD55] px-5 py-3 font-semibold text-[#101B35] transition hover:brightness-110"
                 >
                   Save Changes
+                </button>
+              </div>
+              <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-white/10 bg-[#101B35] p-6">
+                <h2 className="text-xl font-semibold text-white">
+                  Family Members
+                </h2>
+
+                <p className="mt-2 text-sm text-white/50">
+                  Invite your husband or son to join your MatFuel family
+                  workspace.
+                </p>
+
+                <div className="mt-5">
+                  <label className="text-sm text-white/50">Email Address</label>
+
+                  <input
+                    type="email"
+                    value={inviteEmail}
+                    onChange={(e) => {
+                      setInviteEmail(e.target.value);
+                      setInviteMessage("");
+                    }}
+                    placeholder="family@example.com"
+                    className="mt-2 w-full rounded-xl border border-white/10 bg-[#0B1730] px-4 py-3 text-white outline-none focus:border-[#D6AD55]"
+                  />
+                </div>
+
+                {inviteMessage && (
+                  <p className="mt-3 text-sm text-[#D6AD55]">{inviteMessage}</p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleSendInvitation}
+                  disabled={inviteSending || !inviteEmail.trim()}
+                  className="mt-5 rounded-xl bg-[#D6AD55] px-5 py-3 font-semibold text-[#101B35] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {inviteSending
+                    ? "Sending Invitation..."
+                    : "Send Family Invitation"}
                 </button>
               </div>
             </section>
