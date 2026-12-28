@@ -24,6 +24,15 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [familyId, setFamilyId] = useState<string | null>(null);
+  const [familyRole, setFamilyRole] = useState<string | null>(null);
+  const [familyMembers, setFamilyMembers] = useState<
+  {
+    user_id: string;
+    full_name: string;
+    email: string;
+    role: string;
+  }[]
+>([]);
   const [familyLoading, setFamilyLoading] = useState(true);
   const [exportRange, setExportRange] = useState("all");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -52,10 +61,21 @@ function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  const loadFamilyMembers = async () => {
+  const { data, error } = await supabase.rpc("get_family_members");
+
+  if (error) {
+    console.error("Error loading family members:", error);
+    return;
+  }
+
+  setFamilyMembers(data ?? []);
+};
   useEffect(() => {
     const loadFamily = async () => {
       if (!session) {
         setFamilyId(null);
+        setFamilyRole(null);
         setFamilyLoading(false);
         return;
       }
@@ -97,16 +117,19 @@ function App() {
       // Load the person's family membership.
       const { data, error } = await supabase
         .from("family_members")
-        .select("family_id")
+       .select("family_id, role")
         .eq("user_id", session.user.id)
         .maybeSingle();
 
       if (error) {
         console.error("Error loading family:", error);
         setFamilyId(null);
+        setFamilyRole(null);
       } else {
-        setFamilyId(data?.family_id ?? null);
-      }
+  setFamilyId(data?.family_id ?? null);
+  setFamilyRole(data?.role ?? null);
+  await loadFamilyMembers();
+}
 
       setFamilyLoading(false);
     };
@@ -378,6 +401,7 @@ function App() {
     XLSX.writeFile(workbook, "MatFuel-Data.xlsx");
   };
 
+  
   const handleSaveProfile = async () => {
     const { error } = await supabase.auth.updateUser({
       data: {
@@ -766,7 +790,36 @@ function App() {
                   Invite your husband or son to join your MatFuel family
                   workspace.
                 </p>
+                <div className="mt-5 space-y-3">
+  {familyMembers.length === 0 ? (
+    <p className="text-sm text-white/40">
+      No family members found yet.
+    </p>
+  ) : (
+    familyMembers.map((member) => (
+      <div
+        key={member.user_id}
+        className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0B1730] p-4"
+      >
+        <div>
+          <p className="font-medium text-white">
+            {member.full_name}
+          </p>
+          <p className="mt-1 text-sm text-white/50">
+            {member.email}
+          </p>
+        </div>
 
+        <span className="rounded-full bg-[#D6AD55]/10 px-3 py-1 text-xs font-medium capitalize text-[#D6AD55]">
+          {member.role}
+        </span>
+      </div>
+    ))
+  )}
+</div>
+
+                {familyRole === "admin" && (
+                  <>
                 <div className="mt-5">
                   <label className="text-sm text-white/50">Email Address</label>
 
@@ -781,6 +834,7 @@ function App() {
                     className="mt-2 w-full rounded-xl border border-white/10 bg-[#0B1730] px-4 py-3 text-white outline-none focus:border-[#D6AD55]"
                   />
                 </div>
+                
 
                 {inviteMessage && (
                   <p className="mt-3 text-sm text-[#D6AD55]">{inviteMessage}</p>
@@ -796,6 +850,8 @@ function App() {
                     ? "Sending Invitation..."
                     : "Send Family Invitation"}
                 </button>
+                </>
+                )}
               </div>
             </section>
           ) : null}
