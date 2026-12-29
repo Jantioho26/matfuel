@@ -1,75 +1,64 @@
-# React + TypeScript + Vite
+# MatFuel
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**A family nutrition, hydration, and weight-tracking application designed with wrestlers and their families in mind.**
 
-Currently, two official plugins are available:
+[**Live Demo: matfuel.vercel.app**](https://matfuel.vercel.app)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## About the Project
 
-## React Compiler
+MatFuel is a responsive nutrition and hydration tracking application built to help families monitor daily food intake, calories, water consumption, and weight check-ins in one shared space.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The application was inspired by the challenge of keeping track of a wrestler's daily nutrition and hydration. Instead of relying on handwritten logs and spreadsheets, MatFuel brings that information together in an accessible, mobile-friendly application.
 
-## Expanding the ESLint configuration
+## Features
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- **Family Accounts:** Secure authentication and shared family data through Supabase.
+- **Food Tracking:** Log meals, food quantities, and calories throughout the day.
+- **Saved Foods:** Save frequently used foods for easier logging.
+- **Hydration Tracking:** Record daily water intake and monitor hydration totals.
+- **Daily Weight Check-ins:** Track weight, energy levels, sleep quality, and notes.
+- **Daily Dashboard:** View daily calorie, hydration, and weight information at a glance.
+- **History:** Review previous daily entries.
+- **Data Management:** Add, edit, and delete entries.
+- **Excel Export:** Export tracking information for selected date ranges.
+- **Progressive Web App:** Mobile-friendly experience that can be installed on a device's home screen.
+- **Recruiter Demo:** Separate demo account with automatically refreshed daily sample data, allowing visitors to explore and interact with the application.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Technologies Used
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- React
+- TypeScript
+- Tailwind CSS
+- Supabase (Authentication, PostgreSQL Database, and Edge Functions)
+- Vite
+- Progressive Web App (PWA)
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Recruiter Demo
 
-```
+The live application includes a separate demo account and family workspace with sample food, hydration, and weight data.
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Recruiters can explore the application and test adding, editing, and deleting entries without affecting the primary family workspace.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+**Demo login:** `joyantioho+matfuel-demo@gmail.com`  
+**Password:** Available upon request.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## What I Learned
 
-```
+Building MatFuel gave me hands-on experience with:
+
+- Integrating Supabase authentication and database services into a React application.
+- Designing and implementing shared family data.
+- Building reusable, responsive interfaces with React and TypeScript.
+- Managing application state and asynchronous database operations.
+- Implementing create, read, update, and delete (CRUD) functionality.
+- Deploying and maintaining a Progressive Web App.
+- Troubleshooting real-world application issues and improving the user experience.
+
+## Live Application
+
+[https://matfuel.vercel.app](https://matfuel.vercel.app)
+
+## Developer
+
+**Joy Antioho**  
+[GitHub](https://github.com/Jantioho26)
