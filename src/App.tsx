@@ -125,10 +125,25 @@ function App() {
         console.error("Error loading family:", error);
         setFamilyId(null);
         setFamilyRole(null);
-      } else {
+    } else {
   setFamilyId(data?.family_id ?? null);
   setFamilyRole(data?.role ?? null);
   await loadFamilyMembers();
+
+  // Automatically prepare sample data for the recruiter demo.
+  if (
+    session.user.email?.toLowerCase() ===
+      "joyantioho+matfuel-demo@gmail.com" &&
+    data?.family_id === "6e577f58-f81e-4a89-b3a2-9ab0e87597d4"
+  ) {
+    const { error: seedError } = await supabase.rpc(
+      "seed_matfuel_demo_data",
+    );
+
+    if (seedError) {
+      console.error("Error creating demo sample data:", seedError);
+    }
+  }
 }
 
       setFamilyLoading(false);
