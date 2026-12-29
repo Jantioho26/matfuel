@@ -787,8 +787,7 @@ function App() {
                 </h2>
 
                 <p className="mt-2 text-sm text-white/50">
-                  Invite your husband or son to join your MatFuel family
-                  workspace.
+                  Invite new family members! 
                 </p>
                 <div className="mt-5 space-y-3">
   {familyMembers.length === 0 ? (
