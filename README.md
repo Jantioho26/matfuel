@@ -1,4 +1,8 @@
-# MatFuel
+<p align="center">
+  <img src="public/pwa-192x192.png" alt="MatFuel App Icon" width="120" />
+</p>
+
+<h1 align="center">MatFuel</h1>
 
 **A family nutrition, hydration, and weight-tracking application designed with wrestlers and their families in mind.**
 
