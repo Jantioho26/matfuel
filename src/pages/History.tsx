@@ -27,6 +27,9 @@ function HistoryPage({
     (total, entry) => total + (entry.calories ?? 0),
     0,
   );
+  const hasUnknownCalories = selectedFoodEntries.some(
+    (entry) => entry.calories == null,
+  );
   const selectedWaterEntries = waterEntries.filter(
     (entry) =>
       entry.date === new Date(`${selectedDate}T12:00:00`).toLocaleDateString(),
@@ -36,9 +39,9 @@ function HistoryPage({
     (total, entry) => total + entry.amount,
     0,
   );
- const selectedDailyEntries = dailyEntries.filter(
-  (entry) => entry.date === selectedDate
-);
+  const selectedDailyEntries = dailyEntries.filter(
+    (entry) => entry.date === selectedDate,
+  );
 
   return (
     <div className="space-y-6">
@@ -69,6 +72,11 @@ function HistoryPage({
             {selectedCalories.toLocaleString()} calories
           </span>
         </div>
+        {hasUnknownCalories && (
+          <p className="mb-4 text-xs text-[#D6AD55]">
+            Total excludes foods with unknown calories.
+          </p>
+        )}
 
         {selectedFoodEntries.length === 0 ? (
           <p className="py-6 text-center text-sm text-white/40">
@@ -90,7 +98,9 @@ function HistoryPage({
                     {entry.amount} {entry.unit}
                   </span>
                   <span className="text-sm text-[#D6AD55]">
-                    {entry.calories ?? 0} calories
+                    {entry.calories == null
+                      ? "Calories unknown"
+                      : `${entry.calories} calories`}
                   </span>
                 </div>
               </div>
@@ -98,75 +108,64 @@ function HistoryPage({
           </div>
         )}
       </div>
-    <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#355580]/80 to-[#1B3157]/80 p-6">
-  <div className="flex items-center justify-between">
-    <p className="text-sm font-semibold tracking-wider text-[#D6AD55]">
-      TOTAL WATER INTAKE
-    </p>
-    <Droplets className="text-[#D6AD55]" size={26} />
-  </div>
-
-  <h2 className="mt-4 text-4xl font-bold">
-    {selectedWater.toLocaleString()} oz
-  </h2>
-
-  <p className="mt-2 text-sm text-white/60">
-    Water logged 
-  </p>
-
-  <p className="mt-4 text-xs text-white/40">
-    {selectedWaterEntries.length} water entries
-  </p>
-</div>
-
-{/* Daily Check-ins */}
-<div className="rounded-2xl border border-white/10 bg-[#1B3157]/60 p-6">
-  <div className="flex items-center justify-between">
-    <p className="text-sm font-semibold tracking-wider text-[#D6AD55]">
-      DAILY CHECK-INS
-    </p>
-  </div>
-
-  {selectedDailyEntries.length === 0 ? (
-    <p className="mt-4 text-sm text-white/50">
-      No daily check-ins recorded for this date.
-    </p>
-  ) : (
-    <div className="mt-4 space-y-3">
-      {selectedDailyEntries.map((entry) => (
-        <div
-          key={entry.id}
-          className="rounded-xl border border-white/10 bg-[#101B35]/70 p-4"
-        >
-          <p className="text-sm text-[#D6AD55]">
-            {entry.checkInTime}
+      <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#355580]/80 to-[#1B3157]/80 p-6">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold tracking-wider text-[#D6AD55]">
+            TOTAL WATER INTAKE
           </p>
-
-          {entry.weight && (
-            <p className="mt-2 text-sm">
-              Weight: {entry.weight} lbs
-            </p>
-          )}
-
-          <p className="mt-2 text-sm">
-            Energy: {entry.energy}
-          </p>
-
-          <p className="mt-1 text-sm">
-            Sleep: {entry.sleep}
-          </p>
-
-          {entry.notes && (
-            <p className="mt-2 text-sm text-white/60">
-              Notes: {entry.notes}
-            </p>
-          )}
+          <Droplets className="text-[#D6AD55]" size={26} />
         </div>
-      ))}
-    </div>
-  )}
-</div>
 
+        <h2 className="mt-4 text-4xl font-bold">
+          {selectedWater.toLocaleString()} oz
+        </h2>
+
+        <p className="mt-2 text-sm text-white/60">Water logged</p>
+
+        <p className="mt-4 text-xs text-white/40">
+          {selectedWaterEntries.length} water entries
+        </p>
+      </div>
+
+      {/* Daily Check-ins */}
+      <div className="rounded-2xl border border-white/10 bg-[#1B3157]/60 p-6">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold tracking-wider text-[#D6AD55]">
+            DAILY CHECK-INS
+          </p>
+        </div>
+
+        {selectedDailyEntries.length === 0 ? (
+          <p className="mt-4 text-sm text-white/50">
+            No daily check-ins recorded for this date.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {selectedDailyEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className="rounded-xl border border-white/10 bg-[#101B35]/70 p-4"
+              >
+                <p className="text-sm text-[#D6AD55]">{entry.checkInTime}</p>
+
+                {entry.weight && (
+                  <p className="mt-2 text-sm">Weight: {entry.weight} lbs</p>
+                )}
+
+                <p className="mt-2 text-sm">Energy: {entry.energy}</p>
+
+                <p className="mt-1 text-sm">Sleep: {entry.sleep}</p>
+
+                {entry.notes && (
+                  <p className="mt-2 text-sm text-white/60">
+                    Notes: {entry.notes}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

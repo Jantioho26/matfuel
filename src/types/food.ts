@@ -25,5 +25,5 @@ export interface FoodEntry {
   time: string
   notes?: string
   createdBy: string
-  calories?: number
+ calories?: number | null;
 }

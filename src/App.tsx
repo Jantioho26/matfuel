@@ -155,85 +155,85 @@ function App() {
 
   const [activePage, setActivePage] = useState("Dashboard");
   const demoFoodEntries: FoodEntry[] = [
-  {
-    id: "demo-food-1",
-    foodName: "Chicken Breast",
-    amount: 6,
-    unit: "oz",
-    meal: "Lunch",
-    date: new Date().toLocaleDateString(),
-    time: "12:00 PM",
-    calories: 280,
-    createdBy: "Demo",
-  },
-  {
-    id: "demo-food-2",
-    foodName: "White Rice",
-    amount: 8,
-    unit: "oz",
-    meal: "Lunch",
-    date: new Date().toLocaleDateString(),
-    time: "12:05 PM",
-    calories: 290,
-    createdBy: "Demo",
-  },
-  {
-    id: "demo-food-3",
-    foodName: "Eggs",
-    amount: 2,
-    unit: "serving",
-    meal: "Breakfast",
-    date: new Date().toLocaleDateString(),
-    time: "7:30 AM",
-    calories: 140,
-    createdBy: "Demo",
-  },
-  {
-    id: "demo-food-4",
-    foodName: "Banana",
-    amount: 1,
-    unit: "serving",
-    meal: "Snack",
-    date: new Date().toLocaleDateString(),
-    time: "3:00 PM",
-    calories: 105,
-    createdBy: "Demo",
-  },
-];
-const demoWaterEntries: WaterEntry[] = [
-  {
-    id: "demo-water-1",
-    amount: 16,
-    date: new Date().toLocaleDateString(),
-    time: "8:00 AM",
-  },
-  {
-    id: "demo-water-2",
-    amount: 20,
-    date: new Date().toLocaleDateString(),
-    time: "10:30 AM",
-  },
-  {
-    id: "demo-water-3",
-    amount: 16,
-    date: new Date().toLocaleDateString(),
-    time: "12:30 PM",
-  },
-];
-const demoDailyEntries: DailyEntry[] = [
-  {
-    id: "demo-daily-1",
-    date: new Date().toLocaleDateString(),
-    checkInTime: "7:00 AM",
-    weight: "145.2",
-    energy: "Good",
-    sleep: "8 hours",
-    notes: "Feeling good and ready for practice.",
-  },
-];
-const [foodEntries, setFoodEntries] = useState<FoodEntry[]>([]);
-const [waterEntries, setWaterEntries] = useState<WaterEntry[]>([]);
-const [dailyEntries, setDailyEntries] = useState<DailyEntry[]>([]);
+    {
+      id: "demo-food-1",
+      foodName: "Chicken Breast",
+      amount: 6,
+      unit: "oz",
+      meal: "Lunch",
+      date: new Date().toLocaleDateString(),
+      time: "12:00 PM",
+      calories: 280,
+      createdBy: "Demo",
+    },
+    {
+      id: "demo-food-2",
+      foodName: "White Rice",
+      amount: 8,
+      unit: "oz",
+      meal: "Lunch",
+      date: new Date().toLocaleDateString(),
+      time: "12:05 PM",
+      calories: 290,
+      createdBy: "Demo",
+    },
+    {
+      id: "demo-food-3",
+      foodName: "Eggs",
+      amount: 2,
+      unit: "serving",
+      meal: "Breakfast",
+      date: new Date().toLocaleDateString(),
+      time: "7:30 AM",
+      calories: 140,
+      createdBy: "Demo",
+    },
+    {
+      id: "demo-food-4",
+      foodName: "Banana",
+      amount: 1,
+      unit: "serving",
+      meal: "Snack",
+      date: new Date().toLocaleDateString(),
+      time: "3:00 PM",
+      calories: 105,
+      createdBy: "Demo",
+    },
+  ];
+  const demoWaterEntries: WaterEntry[] = [
+    {
+      id: "demo-water-1",
+      amount: 16,
+      date: new Date().toLocaleDateString(),
+      time: "8:00 AM",
+    },
+    {
+      id: "demo-water-2",
+      amount: 20,
+      date: new Date().toLocaleDateString(),
+      time: "10:30 AM",
+    },
+    {
+      id: "demo-water-3",
+      amount: 16,
+      date: new Date().toLocaleDateString(),
+      time: "12:30 PM",
+    },
+  ];
+  const demoDailyEntries: DailyEntry[] = [
+    {
+      id: "demo-daily-1",
+      date: new Date().toLocaleDateString(),
+      checkInTime: "7:00 AM",
+      weight: "145.2",
+      energy: "Good",
+      sleep: "8 hours",
+      notes: "Feeling good and ready for practice.",
+    },
+  ];
+  const [foodEntries, setFoodEntries] = useState<FoodEntry[]>([]);
+  const [waterEntries, setWaterEntries] = useState<WaterEntry[]>([]);
+  const [dailyEntries, setDailyEntries] = useState<DailyEntry[]>([]);
   useEffect(() => {
     if (activePage === "Dashboard" && familyId) {
       const loadFoodEntries = async () => {
@@ -257,7 +257,7 @@ const [dailyEntries, setDailyEntries] = useState<DailyEntry[]>([]);
           date: new Date(`${entry.entry_date}T12:00:00`).toLocaleDateString(),
           time: entry.entry_time,
           notes: entry.notes ?? "",
-          calories: Number(entry.calories ?? 0),
+          calories: entry.calories == null ? null : Number(entry.calories),
           createdBy: entry.created_by_label || "Family",
         }));
 
@@ -331,23 +331,23 @@ const [dailyEntries, setDailyEntries] = useState<DailyEntry[]>([]);
   }
 
   if (!session && !isDemo) {
-  return (
-    <Auth
-      onTryDemo={() => {
-        setFoodEntries(demoFoodEntries);
-        setWaterEntries(demoWaterEntries);
-        setDailyEntries(demoDailyEntries);
-        setIsDemo(true);
-      }}
-    />
-  );
-}
+    return (
+      <Auth
+        onTryDemo={() => {
+          setFoodEntries(demoFoodEntries);
+          setWaterEntries(demoWaterEntries);
+          setDailyEntries(demoDailyEntries);
+          setIsDemo(true);
+        }}
+      />
+    );
+  }
 
-if (session && !isDemo && !session.user.user_metadata.full_name) {
-  return <ProfileSetup />;
-}
+  if (session && !isDemo && !session.user.user_metadata.full_name) {
+    return <ProfileSetup />;
+  }
 
-if (inviteError) {
+  if (inviteError) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#101B35] px-5 text-[#F0E8D7]">
         <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
@@ -359,7 +359,7 @@ if (inviteError) {
 
           <button
             onClick={() => {
-              setInviteError("")
+              setInviteError("");
               window.location.href = "/";
             }}
             className="mt-6 rounded-xl bg-[#D6AD55] px-6 py-3 font-semibold text-[#101B35] transition hover:brightness-110"
@@ -374,9 +374,9 @@ if (inviteError) {
     return (
       <FamilySetup
         onFamilyCreated={() => {
-  if (!session) return;
+          if (!session) return;
 
-  setFamilyLoading(true);
+          setFamilyLoading(true);
           supabase
             .from("family_members")
             .select("family_id")
@@ -404,6 +404,9 @@ if (inviteError) {
     (total, entry) => total + (entry.calories ?? 0),
     0,
   );
+  const hasUnknownCalories = todaysFoodEntries.some(
+    (entry) => entry.calories == null,
+  );
   const todaysWaterEntries = waterEntries.filter(
     (entry) => entry.date === today,
   );
@@ -417,11 +420,24 @@ if (inviteError) {
     .sort((a, b) => b.date.localeCompare(a.date))[0];
 
   const handleExportExcel = () => {
+    const normalizeDate = (date: string) => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return date;
+      }
+
+      const parsedDate = new Date(date);
+
+      const year = parsedDate.getFullYear();
+      const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
+      const day = String(parsedDate.getDate()).padStart(2, "0");
+
+      return `${year}-${month}-${day}`;
+    };
     const allDates = Array.from(
       new Set([
-        ...foodEntries.map((entry) => entry.date),
-        ...waterEntries.map((entry) => entry.date),
-        ...dailyEntries.map((entry) => entry.date),
+        ...foodEntries.map((entry) => normalizeDate(entry.date)),
+        ...waterEntries.map((entry) => normalizeDate(entry.date)),
+        ...dailyEntries.map((entry) => normalizeDate(entry.date)),
       ]),
     );
 
@@ -445,7 +461,8 @@ if (inviteError) {
     const filteredDates = allDates.filter((date) => {
       if (exportRange === "all") return true;
 
-      const entryDate = new Date(date);
+      const entryDate = new Date(`${date}T12:00:00`);
+
       return entryDate >= cutoffDate && entryDate <= today;
     });
 
@@ -453,9 +470,17 @@ if (inviteError) {
       (a, b) => new Date(a).getTime() - new Date(b).getTime(),
     );
     const exportData = sortedDates.map((date) => {
-      const foods = foodEntries.filter((entry) => entry.date === date);
-      const waters = waterEntries.filter((entry) => entry.date === date);
-      const checkIns = dailyEntries.filter((entry) => entry.date === date);
+      const foods = foodEntries.filter(
+        (entry) => normalizeDate(entry.date) === date,
+      );
+
+      const waters = waterEntries.filter(
+        (entry) => normalizeDate(entry.date) === date,
+      );
+
+      const checkIns = dailyEntries.filter(
+        (entry) => normalizeDate(entry.date) === date,
+      );
 
       const calories = foods.reduce(
         (total, entry) => total + (entry.calories ?? 0),
@@ -467,12 +492,20 @@ if (inviteError) {
         0,
       );
 
-      const weightEntry = checkIns.find((entry) => entry.weight?.trim());
+      const weightEntries = checkIns.filter((entry) => entry.weight?.trim());
 
       return {
         Date: date,
-        "Weight (lbs)": weightEntry?.weight ?? "",
+        "Weight Check-Ins (lbs)": weightEntries
+          .map((entry) => `${entry.checkInTime}: ${entry.weight}`)
+          .join("; "),
         "Total Calories": calories,
+        "Calorie Data Complete":
+          foods.length === 0
+            ? "No food entries"
+            : foods.some((entry) => entry.calories == null)
+              ? "No"
+              : "Yes",
         "Water (oz)": waterTotal,
         Energy: checkIns.map((entry) => entry.energy).join(", "),
         Sleep: checkIns.map((entry) => entry.sleep).join(", "),
@@ -489,11 +522,82 @@ if (inviteError) {
       };
     });
 
+    const checkInExportData = sortedDates.flatMap((date) =>
+  dailyEntries
+    .filter((entry) => normalizeDate(entry.date) === date)
+    .map((entry) => ({
+      Date: date,
+      "Check-In": entry.checkInTime,
+      "Weight (lbs)": entry.weight?.trim()
+        ? Number(entry.weight)
+        : "",
+      Energy: entry.energy,
+      Sleep: entry.sleep,
+      Notes: entry.notes ?? "",
+    })),
+);
+const foodExportData = sortedDates.flatMap((date) =>
+  foodEntries
+    .filter((entry) => normalizeDate(entry.date) === date)
+    .map((entry) => ({
+      Date: date,
+      Time: entry.time,
+      Meal: entry.meal,
+      Food: entry.foodName,
+      Amount: entry.amount,
+      Unit: entry.unit,
+      Calories: entry.calories ?? "",
+      "Calorie Status": entry.calories == null
+        ? "Unknown"
+        : "Known",
+      "Recorded By": entry.createdBy,
+      Notes: entry.notes ?? "",
+    })),
+);
+const waterExportData = sortedDates.flatMap((date) =>
+  waterEntries
+    .filter((entry) => normalizeDate(entry.date) === date)
+    .map((entry) => ({
+      Date: date,
+      Time: entry.time,
+      "Water (oz)": entry.amount,
+    })),
+);
     const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
 
-    XLSX.utils.book_append_sheet(workbook, worksheet, "MatFuel Data");
+const checkInWorksheet = XLSX.utils.json_to_sheet(
+  checkInExportData,
+);
+const foodWorksheet = XLSX.utils.json_to_sheet(
+  foodExportData,
+);
+const waterWorksheet = XLSX.utils.json_to_sheet(
+  waterExportData,
+);
 
+const workbook = XLSX.utils.book_new();
+
+XLSX.utils.book_append_sheet(
+  workbook,
+  worksheet,
+  "Daily Summary",
+);
+XLSX.utils.book_append_sheet(
+  workbook,
+  foodWorksheet,
+  "Food Log",
+);
+XLSX.utils.book_append_sheet(
+  workbook,
+  waterWorksheet,
+  "Hydration Log",
+);
+
+XLSX.utils.book_append_sheet(
+  workbook,
+  checkInWorksheet,
+  "Daily Check-Ins",
+);
     XLSX.writeFile(workbook, "MatFuel-Data.xlsx");
   };
 
@@ -662,7 +766,7 @@ if (inviteError) {
                   >
                     Exit Demo
                   </button>
-                              </div>
+                </div>
               ) : session ? (
                 <>
                   <button
@@ -714,6 +818,7 @@ if (inviteError) {
                         onChange={(e) => setExportRange(e.target.value)}
                         className="w-full rounded-xl border border-white/10 bg-[#0B1730] px-3 py-2 text-sm text-white outline-none focus:border-[#D6AD55]"
                       >
+                        <option value="today">Today</option>
                         <option value="7">Last 7 Days</option>
                         <option value="30">Last 30 Days</option>
                         <option value="all">All History</option>
@@ -740,7 +845,7 @@ if (inviteError) {
                         Sign Out
                       </button>
                     </div>
-                                  )}
+                  )}
                 </>
               ) : null}
             </div>
@@ -784,6 +889,11 @@ if (inviteError) {
                     <h3 className="mt-2 text-3xl font-bold">
                       {todaysCalories.toLocaleString()} calories
                     </h3>
+                    {hasUnknownCalories && (
+                      <p className="mt-2 text-xs text-[#D6AD55]">
+                        Total excludes foods with unknown calories.
+                      </p>
+                    )}
                     {todaysFoodEntries.length > 3 && (
                       <p className="mt-2 text-xs text-white/50">
                         +{todaysFoodEntries.length - 3} more entries
@@ -842,7 +952,7 @@ if (inviteError) {
           ) : activePage === "Food Log" ? (
             <section className="mt-10">
               <FoodLog
-               familyId={familyId ?? ""}
+                familyId={familyId ?? ""}
                 isDemo={isDemo}
                 demoEntries={foodEntries}
                 setDemoEntries={setFoodEntries}
@@ -851,7 +961,7 @@ if (inviteError) {
           ) : activePage === "Hydration" ? (
             <section className="mt-10">
               <Hydration
-               familyId={familyId ?? ""}
+                familyId={familyId ?? ""}
                 isDemo={isDemo}
                 setDemoEntries={setWaterEntries}
               />
@@ -859,7 +969,7 @@ if (inviteError) {
           ) : activePage === "Daily Log" ? (
             <section className="mt-10">
               <DailyLog
-               familyId={familyId ?? ""}
+                familyId={familyId ?? ""}
                 isDemo={isDemo}
                 setDemoEntries={setDailyEntries}
               />
@@ -897,7 +1007,7 @@ if (inviteError) {
 
                   <div>
                     <p className="text-sm text-white/50">Email</p>
-                   <p className="mt-1 text-white">{session?.user.email}</p>
+                    <p className="mt-1 text-white">{session?.user.email}</p>
                   </div>
                 </div>
                 {profileSaved && (
