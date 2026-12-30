@@ -22,17 +22,18 @@ import * as XLSX from "xlsx";
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [familyRole, setFamilyRole] = useState<string | null>(null);
   const [familyMembers, setFamilyMembers] = useState<
-  {
-    user_id: string;
-    full_name: string;
-    email: string;
-    role: string;
-  }[]
->([]);
+    {
+      user_id: string;
+      full_name: string;
+      email: string;
+      role: string;
+    }[]
+  >([]);
   const [familyLoading, setFamilyLoading] = useState(true);
   const [exportRange, setExportRange] = useState("all");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -62,15 +63,15 @@ function App() {
   }, []);
 
   const loadFamilyMembers = async () => {
-  const { data, error } = await supabase.rpc("get_family_members");
+    const { data, error } = await supabase.rpc("get_family_members");
 
-  if (error) {
-    console.error("Error loading family members:", error);
-    return;
-  }
+    if (error) {
+      console.error("Error loading family members:", error);
+      return;
+    }
 
-  setFamilyMembers(data ?? []);
-};
+    setFamilyMembers(data ?? []);
+  };
   useEffect(() => {
     const loadFamily = async () => {
       if (!session) {
@@ -117,7 +118,7 @@ function App() {
       // Load the person's family membership.
       const { data, error } = await supabase
         .from("family_members")
-       .select("family_id, role")
+        .select("family_id, role")
         .eq("user_id", session.user.id)
         .maybeSingle();
 
@@ -125,26 +126,26 @@ function App() {
         console.error("Error loading family:", error);
         setFamilyId(null);
         setFamilyRole(null);
-    } else {
-  setFamilyId(data?.family_id ?? null);
-  setFamilyRole(data?.role ?? null);
-  await loadFamilyMembers();
+      } else {
+        setFamilyId(data?.family_id ?? null);
+        setFamilyRole(data?.role ?? null);
+        await loadFamilyMembers();
 
-  // Automatically prepare sample data for the recruiter demo.
-  if (
-    session.user.email?.toLowerCase() ===
-      "joyantioho+matfuel-demo@gmail.com" &&
-    data?.family_id === "6e577f58-f81e-4a89-b3a2-9ab0e87597d4"
-  ) {
-    const { error: seedError } = await supabase.rpc(
-      "seed_matfuel_demo_data",
-    );
+        // Automatically prepare sample data for the recruiter demo.
+        if (
+          session.user.email?.toLowerCase() ===
+            "joyantioho+matfuel-demo@gmail.com" &&
+          data?.family_id === "6e577f58-f81e-4a89-b3a2-9ab0e87597d4"
+        ) {
+          const { error: seedError } = await supabase.rpc(
+            "seed_matfuel_demo_data",
+          );
 
-    if (seedError) {
-      console.error("Error creating demo sample data:", seedError);
-    }
-  }
-}
+          if (seedError) {
+            console.error("Error creating demo sample data:", seedError);
+          }
+        }
+      }
 
       setFamilyLoading(false);
     };
@@ -153,19 +154,86 @@ function App() {
   }, [session]);
 
   const [activePage, setActivePage] = useState("Dashboard");
-  const [foodEntries, setFoodEntries] = useState<FoodEntry[]>(() => {
-    const saved = localStorage.getItem("matfuel-food-entries");
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [waterEntries, setWaterEntries] = useState<WaterEntry[]>(() => {
-    const saved = localStorage.getItem("matfuel-water-entries");
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [dailyEntries, setDailyEntries] = useState<DailyEntry[]>(() => {
-    const saved = localStorage.getItem("matfuel-daily-entries");
-    return saved ? JSON.parse(saved) : [];
-  });
-
+  const demoFoodEntries: FoodEntry[] = [
+  {
+    id: "demo-food-1",
+    foodName: "Chicken Breast",
+    amount: 6,
+    unit: "oz",
+    meal: "Lunch",
+    date: new Date().toLocaleDateString(),
+    time: "12:00 PM",
+    calories: 280,
+    createdBy: "Demo",
+  },
+  {
+    id: "demo-food-2",
+    foodName: "White Rice",
+    amount: 8,
+    unit: "oz",
+    meal: "Lunch",
+    date: new Date().toLocaleDateString(),
+    time: "12:05 PM",
+    calories: 290,
+    createdBy: "Demo",
+  },
+  {
+    id: "demo-food-3",
+    foodName: "Eggs",
+    amount: 2,
+    unit: "serving",
+    meal: "Breakfast",
+    date: new Date().toLocaleDateString(),
+    time: "7:30 AM",
+    calories: 140,
+    createdBy: "Demo",
+  },
+  {
+    id: "demo-food-4",
+    foodName: "Banana",
+    amount: 1,
+    unit: "serving",
+    meal: "Snack",
+    date: new Date().toLocaleDateString(),
+    time: "3:00 PM",
+    calories: 105,
+    createdBy: "Demo",
+  },
+];
+const demoWaterEntries: WaterEntry[] = [
+  {
+    id: "demo-water-1",
+    amount: 16,
+    date: new Date().toLocaleDateString(),
+    time: "8:00 AM",
+  },
+  {
+    id: "demo-water-2",
+    amount: 20,
+    date: new Date().toLocaleDateString(),
+    time: "10:30 AM",
+  },
+  {
+    id: "demo-water-3",
+    amount: 16,
+    date: new Date().toLocaleDateString(),
+    time: "12:30 PM",
+  },
+];
+const demoDailyEntries: DailyEntry[] = [
+  {
+    id: "demo-daily-1",
+    date: new Date().toLocaleDateString(),
+    checkInTime: "7:00 AM",
+    weight: "145.2",
+    energy: "Good",
+    sleep: "8 hours",
+    notes: "Feeling good and ready for practice.",
+  },
+];
+const [foodEntries, setFoodEntries] = useState<FoodEntry[]>([]);
+const [waterEntries, setWaterEntries] = useState<WaterEntry[]>([]);
+const [dailyEntries, setDailyEntries] = useState<DailyEntry[]>([]);
   useEffect(() => {
     if (activePage === "Dashboard" && familyId) {
       const loadFoodEntries = async () => {
@@ -254,7 +322,7 @@ function App() {
       </div>
     );
   }
-  if (session && familyLoading) {
+  if (session && !isDemo && familyLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#101B35] text-[#D6AD55]">
         Loading Family Workspace...
@@ -262,13 +330,24 @@ function App() {
     );
   }
 
-  if (!session) {
-    return <Auth />;
-  }
-  if (!session.user.user_metadata.full_name) {
-    return <ProfileSetup />;
-  }
-  if (inviteError) {
+  if (!session && !isDemo) {
+  return (
+    <Auth
+      onTryDemo={() => {
+        setFoodEntries(demoFoodEntries);
+        setWaterEntries(demoWaterEntries);
+        setDailyEntries(demoDailyEntries);
+        setIsDemo(true);
+      }}
+    />
+  );
+}
+
+if (session && !isDemo && !session.user.user_metadata.full_name) {
+  return <ProfileSetup />;
+}
+
+if (inviteError) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#101B35] px-5 text-[#F0E8D7]">
         <div className="w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
@@ -280,7 +359,7 @@ function App() {
 
           <button
             onClick={() => {
-              setInviteError("");
+              setInviteError("")
               window.location.href = "/";
             }}
             className="mt-6 rounded-xl bg-[#D6AD55] px-6 py-3 font-semibold text-[#101B35] transition hover:brightness-110"
@@ -291,11 +370,13 @@ function App() {
       </div>
     );
   }
-  if (!familyId) {
+  if (!isDemo && !familyId) {
     return (
       <FamilySetup
         onFamilyCreated={() => {
-          setFamilyLoading(true);
+  if (!session) return;
+
+  setFamilyLoading(true);
           supabase
             .from("family_members")
             .select("family_id")
@@ -416,7 +497,6 @@ function App() {
     XLSX.writeFile(workbook, "MatFuel-Data.xlsx");
   };
 
-  
   const handleSaveProfile = async () => {
     const { error } = await supabase.auth.updateUser({
       data: {
@@ -567,82 +647,102 @@ function App() {
             </div>
 
             <div className="relative">
-              <button
-                type="button"
-                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-                className="flex items-center gap-3 rounded-xl px-2 py-1 transition hover:bg-white/5"
-              >
-                <span className="hidden text-sm font-medium text-white/80 sm:block">
-                  {session.user.user_metadata.full_name}
-                </span>
-
-                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6AD55]/30 bg-[#1B3157] font-semibold text-[#D6AD55]">
-                  {session.user.user_metadata.full_name
-                    ?.charAt(0)
-                    .toUpperCase()}
-                </div>
-              </button>
-
-              {profileMenuOpen && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-white/10 bg-[#101B35] p-2 shadow-xl">
-                  <div className="border-b border-white/10 px-3 py-2">
-                    <p className="text-sm font-semibold text-white">
-                      {session.user.user_metadata.full_name}
-                    </p>
-                    <p className="mt-1 text-xs text-white/50">
-                      {session.user.email}
-                    </p>
-                  </div>
-
+              {isDemo ? (
+                <div className="flex items-center gap-3">
+                  <span className="rounded-xl border border-[#D6AD55]/40 px-4 py-2 text-sm font-semibold text-[#D6AD55]">
+                    Demo Mode
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
-                      setActivePage("Profile");
-                      setProfileMenuOpen(false);
+                      setIsDemo(false);
+                      setActivePage("Dashboard");
                     }}
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-white/80 transition hover:bg-white/5"
+                    className="rounded-xl bg-[#D6AD55] px-4 py-2 text-sm font-semibold text-[#101B35]"
                   >
-                    My Profile
+                    Exit Demo
                   </button>
-
-                  <div className="my-2 border-t border-white/10" />
-
-                  <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white/40">
-                    Export Your Data
-                  </p>
-
-                  <select
-                    value={exportRange}
-                    onChange={(e) => setExportRange(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#0B1730] px-3 py-2 text-sm text-white outline-none focus:border-[#D6AD55]"
-                  >
-                    <option value="7">Last 7 Days</option>
-                    <option value="30">Last 30 Days</option>
-                    <option value="all">All History</option>
-                  </select>
-
+                              </div>
+              ) : session ? (
+                <>
                   <button
                     type="button"
-                    onClick={handleExportExcel}
-                    className="mt-2 w-full rounded-xl border border-[#D6AD55]/30 bg-[#D6AD55]/10 px-4 py-2 text-sm font-semibold text-[#D6AD55] transition hover:bg-[#D6AD55]/20"
+                    onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+                    className="flex items-center gap-3 rounded-xl px-2 py-1 transition hover:bg-white/5"
                   >
-                    Export to Excel
+                    <span className="hidden text-sm font-medium text-white/80 sm:block">
+                      {session.user.user_metadata.full_name}
+                    </span>
+
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6AD55]/30 bg-[#1B3157] font-semibold text-[#D6AD55]">
+                      {session.user.user_metadata.full_name
+                        ?.charAt(0)
+                        .toUpperCase()}
+                    </div>
                   </button>
 
-                  <div className="my-2 border-t border-white/10" />
+                  {profileMenuOpen && (
+                    <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-white/10 bg-[#101B35] p-2 shadow-xl">
+                      <div className="border-b border-white/10 px-3 py-2">
+                        <p className="text-sm font-semibold text-white">
+                          {session.user.user_metadata.full_name}
+                        </p>
+                        <p className="mt-1 text-xs text-white/50">
+                          {session.user.email}
+                        </p>
+                      </div>
 
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await supabase.auth.signOut();
-                      setProfileMenuOpen(false);
-                    }}
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 transition hover:bg-red-500/10"
-                  >
-                    Sign Out
-                  </button>
-                </div>
-              )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActivePage("Profile");
+                          setProfileMenuOpen(false);
+                        }}
+                        className="w-full rounded-lg px-3 py-2 text-left text-sm text-white/80 transition hover:bg-white/5"
+                      >
+                        My Profile
+                      </button>
+
+                      <div className="my-2 border-t border-white/10" />
+
+                      <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white/40">
+                        Export Your Data
+                      </p>
+
+                      <select
+                        value={exportRange}
+                        onChange={(e) => setExportRange(e.target.value)}
+                        className="w-full rounded-xl border border-white/10 bg-[#0B1730] px-3 py-2 text-sm text-white outline-none focus:border-[#D6AD55]"
+                      >
+                        <option value="7">Last 7 Days</option>
+                        <option value="30">Last 30 Days</option>
+                        <option value="all">All History</option>
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={handleExportExcel}
+                        className="mt-2 w-full rounded-xl border border-[#D6AD55]/30 bg-[#D6AD55]/10 px-4 py-2 text-sm font-semibold text-[#D6AD55] transition hover:bg-[#D6AD55]/20"
+                      >
+                        Export to Excel
+                      </button>
+
+                      <div className="my-2 border-t border-white/10" />
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await supabase.auth.signOut();
+                          setProfileMenuOpen(false);
+                        }}
+                        className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 transition hover:bg-red-500/10"
+                      >
+                        Sign Out
+                      </button>
+                    </div>
+                                  )}
+                </>
+              ) : null}
             </div>
           </header>
 
@@ -741,19 +841,36 @@ function App() {
             </>
           ) : activePage === "Food Log" ? (
             <section className="mt-10">
-              <FoodLog familyId={familyId} />
+              <FoodLog
+               familyId={familyId ?? ""}
+                isDemo={isDemo}
+                demoEntries={foodEntries}
+                setDemoEntries={setFoodEntries}
+              />
             </section>
           ) : activePage === "Hydration" ? (
             <section className="mt-10">
-              <Hydration familyId={familyId} />
+              <Hydration
+               familyId={familyId ?? ""}
+                isDemo={isDemo}
+                setDemoEntries={setWaterEntries}
+              />
             </section>
           ) : activePage === "Daily Log" ? (
             <section className="mt-10">
-              <DailyLog familyId={familyId} />
+              <DailyLog
+               familyId={familyId ?? ""}
+                isDemo={isDemo}
+                setDemoEntries={setDailyEntries}
+              />
             </section>
           ) : activePage === "History" ? (
             <section className="mt-10">
-              <HistoryPage />
+              <HistoryPage
+                foodEntries={foodEntries}
+                waterEntries={waterEntries}
+                dailyEntries={dailyEntries}
+              />
             </section>
           ) : activePage === "Profile" ? (
             <section className="mt-10">
@@ -780,7 +897,7 @@ function App() {
 
                   <div>
                     <p className="text-sm text-white/50">Email</p>
-                    <p className="mt-1 text-white">{session.user.email}</p>
+                   <p className="mt-1 text-white">{session?.user.email}</p>
                   </div>
                 </div>
                 {profileSaved && (
@@ -802,69 +919,72 @@ function App() {
                 </h2>
 
                 <p className="mt-2 text-sm text-white/50">
-                  Invite new family members! 
+                  Invite new family members!
                 </p>
                 <div className="mt-5 space-y-3">
-  {familyMembers.length === 0 ? (
-    <p className="text-sm text-white/40">
-      No family members found yet.
-    </p>
-  ) : (
-    familyMembers.map((member) => (
-      <div
-        key={member.user_id}
-        className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0B1730] p-4"
-      >
-        <div>
-          <p className="font-medium text-white">
-            {member.full_name}
-          </p>
-          <p className="mt-1 text-sm text-white/50">
-            {member.email}
-          </p>
-        </div>
+                  {familyMembers.length === 0 ? (
+                    <p className="text-sm text-white/40">
+                      No family members found yet.
+                    </p>
+                  ) : (
+                    familyMembers.map((member) => (
+                      <div
+                        key={member.user_id}
+                        className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0B1730] p-4"
+                      >
+                        <div>
+                          <p className="font-medium text-white">
+                            {member.full_name}
+                          </p>
+                          <p className="mt-1 text-sm text-white/50">
+                            {member.email}
+                          </p>
+                        </div>
 
-        <span className="rounded-full bg-[#D6AD55]/10 px-3 py-1 text-xs font-medium capitalize text-[#D6AD55]">
-          {member.role}
-        </span>
-      </div>
-    ))
-  )}
-</div>
+                        <span className="rounded-full bg-[#D6AD55]/10 px-3 py-1 text-xs font-medium capitalize text-[#D6AD55]">
+                          {member.role}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
 
                 {familyRole === "admin" && (
                   <>
-                <div className="mt-5">
-                  <label className="text-sm text-white/50">Email Address</label>
+                    <div className="mt-5">
+                      <label className="text-sm text-white/50">
+                        Email Address
+                      </label>
 
-                  <input
-                    type="email"
-                    value={inviteEmail}
-                    onChange={(e) => {
-                      setInviteEmail(e.target.value);
-                      setInviteMessage("");
-                    }}
-                    placeholder="family@example.com"
-                    className="mt-2 w-full rounded-xl border border-white/10 bg-[#0B1730] px-4 py-3 text-white outline-none focus:border-[#D6AD55]"
-                  />
-                </div>
-                
+                      <input
+                        type="email"
+                        value={inviteEmail}
+                        onChange={(e) => {
+                          setInviteEmail(e.target.value);
+                          setInviteMessage("");
+                        }}
+                        placeholder="family@example.com"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#0B1730] px-4 py-3 text-white outline-none focus:border-[#D6AD55]"
+                      />
+                    </div>
 
-                {inviteMessage && (
-                  <p className="mt-3 text-sm text-[#D6AD55]">{inviteMessage}</p>
-                )}
+                    {inviteMessage && (
+                      <p className="mt-3 text-sm text-[#D6AD55]">
+                        {inviteMessage}
+                      </p>
+                    )}
 
-                <button
-                  type="button"
-                  onClick={handleSendInvitation}
-                  disabled={inviteSending || !inviteEmail.trim()}
-                  className="mt-5 rounded-xl bg-[#D6AD55] px-5 py-3 font-semibold text-[#101B35] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {inviteSending
-                    ? "Sending Invitation..."
-                    : "Send Family Invitation"}
-                </button>
-                </>
+                    <button
+                      type="button"
+                      onClick={handleSendInvitation}
+                      disabled={inviteSending || !inviteEmail.trim()}
+                      className="mt-5 rounded-xl bg-[#D6AD55] px-5 py-3 font-semibold text-[#101B35] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {inviteSending
+                        ? "Sending Invitation..."
+                        : "Send Family Invitation"}
+                    </button>
+                  </>
                 )}
               </div>
             </section>

@@ -13,9 +13,11 @@ export interface DailyEntry {
 }
 interface DailyLogProps {
   familyId: string;
+  isDemo: boolean;
+  setDemoEntries: React.Dispatch<React.SetStateAction<DailyEntry[]>>;
 }
 
-function DailyLog({ familyId }: DailyLogProps) {
+function DailyLog({ familyId, isDemo, setDemoEntries }: DailyLogProps) {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [dataLoading, setDataLoading] = useState(true);
@@ -62,9 +64,48 @@ const [dataError, setDataError] = useState("");
     setDataLoading(false);
   };
 
+   if (isDemo) return;
+
   loadDailyEntries();
-}, [familyId]);
+}, [familyId, isDemo]);
   const handleSaveCheckIn = async () => {
+
+    if (isDemo) {
+  const demoEntry: DailyEntry = {
+    id: editingEntryId || Date.now().toString(),
+    date,
+    checkInTime,
+    weight,
+    energy,
+    sleep,
+    notes,
+  };
+    if (editingEntryId) {
+    setDemoEntries((current) =>
+      current.map((entry) =>
+        entry.id === editingEntryId ? demoEntry : entry,
+      ),
+    );
+  } else {
+    setDemoEntries((current) => [demoEntry, ...current]);
+  }
+
+  if (editingEntryId) {
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === editingEntryId ? demoEntry : entry,
+      ),
+    );
+  } else {
+    setEntries((current) => [demoEntry, ...current]);
+  }
+
+  setDataError("");
+  setNotes("");
+  setWeight("");
+  setEditingEntryId(null);
+  return;
+}
   const {
     data: { user },
     error: userError,
@@ -143,6 +184,12 @@ const [dataError, setDataError] = useState("");
   setEditingEntryId(null);
 };
 const handleDeleteCheckIn = async (id: string) => {
+   if (isDemo) {
+  setDemoEntries((current) => current.filter((entry) => entry.id !== id));
+  setEntries((current) => current.filter((entry) => entry.id !== id));
+  setDataError("");
+  return;
+}
   const { error } = await supabase
     .from("daily_entries")
     .delete()

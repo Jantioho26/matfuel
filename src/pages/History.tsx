@@ -4,25 +4,20 @@ import type { WaterEntry } from "./Hydration";
 import { Droplets } from "lucide-react";
 import type { DailyEntry } from "./DailyLog";
 
-function HistoryPage() {
+interface HistoryPageProps {
+  foodEntries: FoodEntry[];
+  waterEntries: WaterEntry[];
+  dailyEntries: DailyEntry[];
+}
+function HistoryPage({
+  foodEntries,
+  waterEntries,
+  dailyEntries,
+}: HistoryPageProps) {
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0],
   );
-  const [foodEntries] = useState<FoodEntry[]>(() => {
-    const saved = localStorage.getItem("matfuel-food-entries");
 
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [waterEntries] = useState<WaterEntry[]>(() => {
-    const saved = localStorage.getItem("matfuel-water-entries");
-
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [dailyEntries] = useState<DailyEntry[]>(() => {
-  const saved = localStorage.getItem("matfuel-daily-entries");
-
-  return saved ? JSON.parse(saved) : [];
-});
   const selectedFoodEntries = foodEntries.filter(
     (entry) =>
       entry.date === new Date(`${selectedDate}T12:00:00`).toLocaleDateString(),

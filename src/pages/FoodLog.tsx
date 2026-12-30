@@ -10,9 +10,15 @@ const initialSavedFoods: SavedFood[] = [
 ];
 interface FoodLogProps {
   familyId: string;
+  isDemo: boolean;
+  demoEntries: FoodEntry[];
+  setDemoEntries: React.Dispatch<React.SetStateAction<FoodEntry[]>>;
 }
-
-function FoodLog({ familyId }: FoodLogProps) {
+function FoodLog({
+  familyId,
+  isDemo,
+  setDemoEntries,
+}: FoodLogProps) {
   const [savedFoods, setSavedFoods] = useState<SavedFood[]>(() => {
     const saved = localStorage.getItem("matfuel-saved-foods");
 
@@ -107,8 +113,10 @@ function FoodLog({ familyId }: FoodLogProps) {
     setEntries(sharedEntries);
   };
 
+    if (isDemo) return;
+
   loadFoodEntries();
-}, [familyId]);
+}, [familyId, isDemo]);
 
   const handleSelectFood = (food: SavedFood) => {
     setFoodName(food.name);
@@ -119,39 +127,15 @@ function FoodLog({ familyId }: FoodLogProps) {
   };
   
   const handleAddSavedFood = async () => {
-    if (!newFoodName.trim() || Number(newFoodAmount) <= 0) return;
+  if (!newFoodName.trim() || Number(newFoodAmount) <= 0) return;
 
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-
-if (userError || !user) {
-  setDataError("Please sign in again to save this food.");
-  return;
-}
-    const { data, error } = await supabase
-      .from("saved_foods")
-      .insert({
-        created_by: user.id,
-        family_id: familyId,
-        name: newFoodName.trim(),
-        default_amount: Number(newFoodAmount),
-        default_unit: newFoodUnit,
-        calories: Number(newFoodCalories) || 0,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      console.error("Error saving food:", error);
-      setDataError("Couldn't save this food. Please try again.");
-      return;
-    }
-
+  if (isDemo) {
     const newFood: SavedFood = {
-      id: data.id,
-      name: data.name,
-      defaultAmount: Number(data.default_amount),
-      defaultUnit: data.default_unit as FoodUnit,
-      calories: Number(data.calories ?? 0),
+      id: Date.now().toString(),
+      name: newFoodName.trim(),
+      defaultAmount: Number(newFoodAmount),
+      defaultUnit: newFoodUnit,
+      calories: Number(newFoodCalories) || 0,
     };
 
     setSavedFoods((current) => [...current, newFood]);
@@ -160,7 +144,53 @@ if (userError || !user) {
     setNewFoodAmount("1");
     setNewFoodUnit("oz");
     setNewFoodCalories("");
+    return;
+  }
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    setDataError("Please sign in again to save this food.");
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from("saved_foods")
+    .insert({
+      created_by: user.id,
+      family_id: familyId,
+      name: newFoodName.trim(),
+      default_amount: Number(newFoodAmount),
+      default_unit: newFoodUnit,
+      calories: Number(newFoodCalories) || 0,
+    })
+    .select()
+    .single();
+
+  if (error || !data) {
+    console.error("Error saving food:", error);
+    setDataError("Couldn't save this food. Please try again.");
+    return;
+  }
+
+  const newFood: SavedFood = {
+    id: data.id,
+    name: data.name,
+    defaultAmount: Number(data.default_amount),
+    defaultUnit: data.default_unit as FoodUnit,
+    calories: Number(data.calories ?? 0),
   };
+
+  setSavedFoods((current) => [...current, newFood]);
+  setDataError("");
+  setNewFoodName("");
+  setNewFoodAmount("1");
+  setNewFoodUnit("oz");
+  setNewFoodCalories("");
+};
 
  const handleAddFood = async (event: React.FormEvent<HTMLFormElement>) => {
   event.preventDefault();
@@ -172,6 +202,45 @@ if (userError || !user) {
     hour: "numeric",
     minute: "2-digit",
   });
+
+if (isDemo) {
+  const demoEntry: FoodEntry = {
+    id: editingEntryId || Date.now().toString(),
+    foodName: foodName.trim(),
+    amount: Number(amount),
+    unit,
+    meal,
+    date: new Date(`${foodDate}T12:00:00`).toLocaleDateString(),
+    time: entryTime,
+    calories: Number(foodCalories) || 0,
+    createdBy: "Demo",
+  };
+
+    if (editingEntryId) {
+    setDemoEntries((current) =>
+      current.map((entry) =>
+        entry.id === editingEntryId ? demoEntry : entry,
+      ),
+    );
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === editingEntryId ? demoEntry : entry,
+      ),
+    );
+  } else {
+    setDemoEntries((current) => [demoEntry, ...current]);
+    setEntries((current) => [demoEntry, ...current]);
+  }
+  setDataError("");
+  setFoodName("");
+  setAmount("1");
+  setUnit("oz");
+  setSelectedFood("");
+  setFoodCalories("");
+  setFoodDate(new Date().toISOString().split("T")[0]);
+  setEditingEntryId(null);
+  return;
+}
 
   const { data: { user }, error: userError } = await supabase.auth.getUser();
 
@@ -224,38 +293,39 @@ if (userError || !user) {
   }
 
   const savedEntry: FoodEntry = {
-    id: data.id,
-    foodName: data.food_name,
-    amount: Number(data.amount),
-    unit: data.unit as FoodUnit,
-    meal: data.meal as MealType,
-    date: new Date(`${data.entry_date}T12:00:00`).toLocaleDateString(),
-    time: data.entry_time,
-    notes: data.notes ?? "",
-    calories: Number(data.calories ?? 0),
-    createdBy: data.created_by_label || "Family",
-  };
-
-  if (editingEntryId) {
-    setEntries((current) =>
-      current.map((entry) =>
-        entry.id === editingEntryId ? savedEntry : entry,
-      ),
-    );
-  } else {
-    setEntries((current) => [savedEntry, ...current]);
-  }
-
-  setDataError("");
-  setFoodName("");
-  setAmount("1");
-  setUnit("oz");
-  setSelectedFood("");
-  setFoodCalories("");
-  setFoodDate(new Date().toISOString().split("T")[0]);
-  setEditingEntryId(null);
+  id: data.id,
+  foodName: data.food_name,
+  amount: Number(data.amount),
+  unit: data.unit as FoodUnit,
+  meal: data.meal as MealType,
+  date: new Date(`${data.entry_date}T12:00:00`).toLocaleDateString(),
+  time: data.entry_time,
+  notes: data.notes ?? "",
+  calories: Number(data.calories ?? 0),
+  createdBy: data.created_by_label || "Family",
 };
-  const handleEditFood = (entry: FoodEntry) => {
+
+if (editingEntryId) {
+  setEntries((current) =>
+    current.map((entry) =>
+      entry.id === editingEntryId ? savedEntry : entry,
+    ),
+  );
+} else {
+  setEntries((current) => [savedEntry, ...current]);
+}
+
+setDataError("");
+setFoodName("");
+setAmount("1");
+setUnit("oz");
+setSelectedFood("");
+setFoodCalories("");
+setFoodDate(new Date().toISOString().split("T")[0]);
+setEditingEntryId(null);
+};
+
+const handleEditFood = (entry: FoodEntry) => {
     setEditingEntryId(entry.id);
     setFoodName(entry.foodName);
     setAmount(String(entry.amount));
@@ -267,6 +337,12 @@ if (userError || !user) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const handleDeleteFood = async (id: string) => {
+     if (isDemo) {
+  setDemoEntries((current) => current.filter((entry) => entry.id !== id));
+  setEntries((current) => current.filter((entry) => entry.id !== id));
+  setDataError("");
+  return;
+}
   const { error } = await supabase
     .from("food_entries")
     .delete()
@@ -627,4 +703,4 @@ const totalCalories = todayEntries.reduce(
   );
 }
 
-export default FoodLog;
+export default FoodLog; 

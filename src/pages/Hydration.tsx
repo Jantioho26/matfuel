@@ -11,9 +11,11 @@ export interface WaterEntry {
 
 interface HydrationProps {
   familyId: string;
+  isDemo: boolean;
+  setDemoEntries: React.Dispatch<React.SetStateAction<WaterEntry[]>>;
 }
 
-function Hydration({ familyId }: HydrationProps) {
+function Hydration({ familyId, isDemo, setDemoEntries }: HydrationProps) {
   const [amount, setAmount] = useState("8");
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [dataLoading, setDataLoading] = useState(true);
@@ -37,6 +39,37 @@ const [dataError, setDataError] = useState("");
     hour: "numeric",
     minute: "2-digit",
   });
+
+ if (isDemo) {
+  const demoEntry: WaterEntry = {
+    id: editingEntryId || Date.now().toString(),
+    amount: Number(amount),
+    date: new Date(`${waterDate}T12:00:00`).toLocaleDateString(),
+    time: entryTime,
+  };
+
+  if (editingEntryId) {
+    setDemoEntries((current) =>
+      current.map((entry) =>
+        entry.id === editingEntryId ? demoEntry : entry,
+      ),
+    );
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === editingEntryId ? demoEntry : entry,
+      ),
+    );
+  } else {
+    setDemoEntries((current) => [demoEntry, ...current]);
+    setEntries((current) => [demoEntry, ...current]);
+  }
+
+  setDataError("");
+  setAmount("8");
+  setWaterDate(new Date().toISOString().split("T")[0]);
+  setEditingEntryId(null);
+  return;
+}
 
   const {
     data: { user },
@@ -117,6 +150,11 @@ const [dataError, setDataError] = useState("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const handleDeleteWater = async (id: string) => {
+      if (isDemo) {
+    setEntries((current) => current.filter((entry) => entry.id !== id));
+    setDataError("");
+    return;
+  }
   const { error } = await supabase
     .from("water_entries")
     .delete()
@@ -171,9 +209,10 @@ const [dataError, setDataError] = useState("");
     setEntries(sharedEntries);
     setDataLoading(false);
   };
+  if (isDemo) return;
 
   loadWaterEntries();
-}, [familyId]);
+}, [familyId, isDemo]);
 
   return (
     <div className="space-y-8">
@@ -262,8 +301,7 @@ const [dataError, setDataError] = useState("");
                 setAmount("8");
                 setWaterDate(new Date().toISOString().split("T")[0]);
               }}
-              className="w-full rounded-xl border border-white/10 px-5 py-3 font-semibold text-white/70 transition hover:bg-white/5"
-            >
+             className="rounded-xl border border-white/10 px-5 py-3 font-semibold text-white/70 transition hover:bg-white/5 sm:self-end"            >
               Cancel Edit
             </button>
           )}

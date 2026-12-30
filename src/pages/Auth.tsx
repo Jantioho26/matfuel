@@ -1,8 +1,11 @@
-
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 
-export default function Auth() {
+interface AuthProps {
+  onTryDemo: () => void;
+}
+
+export default function Auth({ onTryDemo }: AuthProps) {
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,19 +19,19 @@ export default function Auth() {
 
     try {
       if (isSignUp) {
-        const inviteToken = new URLSearchParams(
-  window.location.search,
-).get("invite");
+        const inviteToken = new URLSearchParams(window.location.search).get(
+          "invite",
+        );
 
-const { data, error } = await supabase.auth.signUp({
-  email,
-  password,
-  options: {
-    emailRedirectTo: inviteToken
-      ? `${window.location.origin}/?invite=${encodeURIComponent(inviteToken)}`
-      : window.location.origin,
-  },
-});
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: inviteToken
+              ? `${window.location.origin}/?invite=${encodeURIComponent(inviteToken)}`
+              : window.location.origin,
+          },
+        });
 
         if (error) throw error;
 
@@ -90,9 +93,7 @@ const { data, error } = await supabase.auth.signUp({
           </div>
 
           <div>
-            <label className="mb-2 block text-sm text-white/70">
-              Password
-            </label>
+            <label className="mb-2 block text-sm text-white/70">Password</label>
             <input
               type="password"
               required
@@ -123,6 +124,18 @@ const { data, error } = await supabase.auth.signUp({
           </button>
         </form>
 
+        <div className="mt-5 text-center">
+          <button
+            type="button"
+            onClick={onTryDemo}
+            className="w-full rounded-xl border border-[#D6AD55]/60 py-3 font-semibold text-[#D6AD55] transition hover:bg-[#D6AD55]/10"
+          >
+            Try Demo
+          </button>
+          <p className="mt-2 text-xs text-white/40">
+            Explore MatFuel without creating an account.
+          </p>
+        </div>
         <p className="mt-6 text-center text-sm text-white/60">
           {isSignUp ? "Already have an account?" : "New to MatFuel?"}{" "}
           <button
