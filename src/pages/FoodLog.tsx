@@ -15,6 +15,7 @@ import {
 import type { FoodEntry, FoodUnit, MealType } from "../types/food";
 import { supabase } from "../lib/supabase";
 import type { CatalogFood } from "../types/foodCatalog";
+import { demoFoodCatalog } from "../data/demoFoodCatalog";
 
 interface FoodLogProps {
   familyId: string;
@@ -24,12 +25,14 @@ interface FoodLogProps {
 }
 function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
   const [dataError, setDataError] = useState("");
+  const [dataMessage, setDataMessage] = useState("");
   const [foodName, setFoodName] = useState("");
   const [amount, setAmount] = useState("1");
   const [unit, setUnit] = useState<FoodUnit>("oz");
   const [foodCalories, setFoodCalories] = useState("");
   const [meal, setMeal] = useState<MealType>("Breakfast");
   const [isAddFoodOpen, setIsAddFoodOpen] = useState(false);
+  const [saveToFoodDatabase, setSaveToFoodDatabase] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => {
     const now = new Date();
 
@@ -57,10 +60,43 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
   );
   const [selectedFood, setSelectedFood] = useState("");
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
-  const [catalogFoods, setCatalogFoods] = useState<CatalogFood[]>([]);
+  const [catalogFoods, setCatalogFoods] = useState<CatalogFood[]>(() => {
+  if (!isDemo) return [];
+
+  try {
+    const savedCatalog = sessionStorage.getItem("matfuel-demo-catalog");
+
+    if (savedCatalog) {
+      const parsedCatalog = JSON.parse(savedCatalog);
+
+      if (Array.isArray(parsedCatalog)) {
+        return parsedCatalog as CatalogFood[];
+      }
+    }
+  } catch (error) {
+    console.error("Error loading demo catalog:", error);
+  }
+
+  return [...demoFoodCatalog].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+});
   const [foodSearch, setFoodSearch] = useState("");
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
+  useEffect(() => {
+  if (!isDemo) return;
+
+  try {
+    sessionStorage.setItem(
+      "matfuel-demo-catalog",
+      JSON.stringify(catalogFoods),
+    );
+  } catch (error) {
+    console.error("Error saving demo catalog:", error);
+  }
+}, [catalogFoods, isDemo]);
+
   useEffect(() => {
     if (isDemo) return;
 
@@ -68,24 +104,42 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
       setCatalogLoading(true);
       setCatalogError("");
 
-      const { data, error } = await supabase
-        .from("food_catalog")
-        .select("*")
-        .order("name", { ascending: true });
+      const [catalogResult, familyResult] = await Promise.all([
+        supabase
+          .from("food_catalog")
+          .select("*")
+          .order("name", { ascending: true }),
 
-      if (error) {
-        console.error("Error loading food catalog:", error);
-        setCatalogError("Couldn't load the food catalog.");
+        supabase
+          .from("family_foods")
+          .select("*")
+          .eq("family_id", familyId)
+          .order("name", { ascending: true }),
+      ]);
+
+      if (catalogResult.error || familyResult.error) {
+        console.error(
+          "Error loading food databases:",
+          catalogResult.error,
+          familyResult.error,
+        );
+
+        setCatalogError("Couldn't load the food database.");
         setCatalogLoading(false);
         return;
       }
 
-      setCatalogFoods(data ?? []);
+      const combinedFoods = [
+        ...(catalogResult.data ?? []),
+        ...(familyResult.data ?? []),
+      ].sort((a, b) => a.name.localeCompare(b.name));
+
+      setCatalogFoods(combinedFoods);
       setCatalogLoading(false);
     };
 
     loadCatalogFoods();
-  }, [isDemo]);
+  }, [isDemo, familyId]);
   const filteredCatalogFoods = catalogFoods.filter((food) => {
     const search = foodSearch.trim().toLowerCase();
 
@@ -220,11 +274,62 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
           ),
         );
       } else {
-        setDemoEntries((current) => [demoEntry, ...current]);
-        setEntries((current) => [demoEntry, ...current]);
-      }
-      setDataError("");
-      setFoodName("");
+  setDemoEntries((current) => [demoEntry, ...current]);
+  setEntries((current) => [demoEntry, ...current]);
+}
+
+let customFoodMessage = "";
+
+if (saveToFoodDatabase && !selectedFood && !editingEntryId) {
+  const alreadyExists = catalogFoods.some(
+    (food) =>
+      food.name.trim().toLowerCase() ===
+      foodName.trim().toLowerCase(),
+  );
+
+  if (alreadyExists) {
+    customFoodMessage =
+      "Your meal was saved! This food is already in your food database.";
+  } else {
+    const quantity = Number(amount);
+
+    const servingWeightOz =
+      unit === "oz"
+        ? quantity
+        : unit === "lb"
+          ? quantity * 16
+          : unit === "g"
+            ? quantity / 28.3495
+            : null;
+
+    const customDemoFood: CatalogFood = {
+      id: crypto.randomUUID(),
+      name: foodName.trim(),
+      category: "Custom",
+      brand: null,
+      serving_amount: unit === "serving" ? quantity : 1,
+      serving_unit: "serving",
+      calories:
+        foodCalories.trim() === "" ? null : Number(foodCalories),
+      serving_weight_oz: servingWeightOz,
+      image_url: null,
+    };
+
+    setCatalogFoods((current) =>
+      [...current, customDemoFood].sort((a, b) =>
+        a.name.localeCompare(b.name),
+      ),
+    );
+
+    customFoodMessage =
+      "Your meal was saved and added to your food database!";
+  }
+}
+
+setSaveToFoodDatabase(false);
+setDataMessage(customFoodMessage);
+setDataError("");
+setFoodName("");
       setAmount("1");
       setUnit("oz");
       setSelectedFood("");
@@ -312,7 +417,58 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
       setEntries((current) => [savedEntry, ...current]);
     }
 
-    setDataError("");
+    let customFoodError = "";
+    let customFoodMessage = "";
+
+    if (saveToFoodDatabase && !selectedFood && !editingEntryId) {
+      const quantity = Number(amount);
+
+      const servingWeightOz =
+        unit === "oz"
+          ? quantity
+          : unit === "lb"
+            ? quantity * 16
+            : unit === "g"
+              ? quantity / 28.3495
+              : null;
+
+      const { data: newCustomFood, error: customFoodSaveError } = await supabase
+        .from("family_foods")
+        .insert({
+          family_id: familyId,
+          created_by: user.id,
+          name: foodName.trim(),
+          category: "Custom",
+          serving_amount: unit === "serving" ? quantity : 1,
+          serving_unit: "serving",
+          serving_weight_oz: servingWeightOz,
+          calories: foodCalories.trim() === "" ? null : Number(foodCalories),
+        })
+        .select()
+        .single();
+
+      if (customFoodSaveError) {
+        if (customFoodSaveError.code === "23505") {
+          customFoodMessage =
+            "Your meal was saved! This food is already in your food database.";
+        } else {
+          console.error("Error saving custom food:", customFoodSaveError);
+
+          customFoodError =
+            "Your meal was saved, but the food could not be added to your food database.";
+        }
+      } else if (newCustomFood) {
+        setCatalogFoods((current) =>
+          [...current, newCustomFood].sort((a, b) =>
+            a.name.localeCompare(b.name),
+          ),
+        );
+      }
+    }
+
+    setSaveToFoodDatabase(false);
+    setDataError(customFoodError);
+    setDataMessage(customFoodMessage);
     setFoodName("");
     setAmount("1");
     setUnit("oz");
@@ -325,16 +481,20 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
   };
 
   const handleEditFood = (entry: FoodEntry) => {
-    setEditingEntryId(entry.id);
-    setFoodName(entry.foodName);
-    setAmount(String(entry.amount));
-    setUnit(entry.unit);
-    setFoodCalories(String(entry.calories ?? ""));
-    setMeal(entry.meal);
-    setFoodDate(new Date(entry.date).toISOString().split("T")[0]);
-    setSelectedFood("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  setEditingEntryId(entry.id);
+  setFoodName(entry.foodName);
+  setAmount(String(entry.amount));
+  setUnit(entry.unit);
+  setFoodCalories(String(entry.calories ?? ""));
+  setMeal(entry.meal);
+  setFoodDate(selectedDate);
+  setSelectedFood("");
+  setFoodSearch("");
+  setSaveToFoodDatabase(false);
+  setDataError("");
+  setDataMessage("");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
   const handleDeleteFood = async (id: string) => {
     if (isDemo) {
       setDemoEntries((current) => current.filter((entry) => entry.id !== id));
@@ -391,7 +551,9 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
 
   const isToday = selectedDay === today;
 
-  const selectedDayEntries = entries.filter((entry) => entry.date === selectedDay);
+  const selectedDayEntries = entries.filter(
+    (entry) => entry.date === selectedDay,
+  );
 
   const mealCategories: MealType[] = ["Breakfast", "Lunch", "Dinner", "Snack"];
   const mealIcons = {
@@ -409,16 +571,23 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
   );
 
   return (
-  <div className="space-y-8">
-    {dataError && (
-      <p
-        role="alert"
-        className="rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-400"
-      >
-        {dataError}
-      </p>
-    )}
-
+    <div className="space-y-8">
+      {dataError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-400"
+        >
+          {dataError}
+        </p>
+      )}
+      {dataMessage && (
+        <p
+          role="status"
+          className="rounded-xl border border-green-400/20 bg-green-500/10 p-3 text-sm text-green-400"
+        >
+          {dataMessage}
+        </p>
+      )}
       {/* Page Heading */}
       {!isAddFoodOpen && (
         <div>
@@ -616,7 +785,6 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
             )}
           </section>
 
-
           {/* Add Food Form */}
           <section className="rounded-2xl border border-white/10 bg-[#1B3157]/60 p-6">
             <div className="mb-6 flex items-center gap-3">
@@ -738,6 +906,32 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
                   <option>Snack</option>
                 </select>
               </div>
+              {!selectedFood && !editingEntryId && (
+                <div className="rounded-xl border border-[#D6AD55]/20 bg-[#101B35]/60 p-4">
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={saveToFoodDatabase}
+                      onChange={(event) =>
+                        setSaveToFoodDatabase(event.target.checked)
+                      }
+                      className="mt-1 h-5 w-5 shrink-0 accent-[#D6AD55]"
+                    />
+
+                    <div>
+                      <p className="font-medium text-[#D6AD55]">
+                        Save to My Food Database
+                      </p>
+
+                      <p className="mt-1 text-sm text-white/50">
+                        Make this food available in future searches for your
+                        entire family.
+                      </p>
+                    </div>
+                  </label>
+                </div>
+              )}
+
               {editingEntryId && (
                 <button
                   type="button"
@@ -897,6 +1091,8 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
                     setMeal(mealCategory);
                     setFoodDate(selectedDate);
                     setDataError("");
+                    setDataMessage("");
+                    setSaveToFoodDatabase(false);
                     setIsAddFoodOpen(true);
                   }}
                   className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#D6AD55]/60 px-4 py-3 font-medium text-[#D6AD55] transition hover:bg-[#D6AD55]/10"

@@ -334,11 +334,13 @@ function App() {
     return (
       <Auth
         onTryDemo={() => {
-          setFoodEntries(demoFoodEntries);
-          setWaterEntries(demoWaterEntries);
-          setDailyEntries(demoDailyEntries);
-          setIsDemo(true);
-        }}
+  sessionStorage.removeItem("matfuel-demo-catalog");
+
+  setFoodEntries(demoFoodEntries);
+  setWaterEntries(demoWaterEntries);
+  setDailyEntries(demoDailyEntries);
+  setIsDemo(true);
+}}
       />
     );
   }
@@ -359,9 +361,11 @@ function App() {
 
           <button
             onClick={() => {
-              setInviteError("");
-              window.location.href = "/";
-            }}
+  sessionStorage.removeItem("matfuel-demo-catalog");
+
+  setIsDemo(false);
+  setActivePage("Dashboard");
+}}
             className="mt-6 rounded-xl bg-[#D6AD55] px-6 py-3 font-semibold text-[#101B35] transition hover:brightness-110"
           >
             Return to MatFuel
