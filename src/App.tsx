@@ -45,23 +45,6 @@ function App() {
   const [inviteError, setInviteError] = useState("");
   const inviteHandled = useRef(false);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setProfileName(data.session?.user.user_metadata.full_name ?? "");
-      setAuthLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setProfileName(session?.user.user_metadata.full_name ?? "");
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
   const loadFamilyMembers = async () => {
     const { data, error } = await supabase.rpc("get_family_members");
 
@@ -235,7 +218,39 @@ function App() {
   const [waterEntries, setWaterEntries] = useState<WaterEntry[]>([]);
   const [dailyEntries, setDailyEntries] = useState<DailyEntry[]>([]);
   useEffect(() => {
-    if (activePage === "Dashboard" && familyId) {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setProfileName(data.session?.user.user_metadata.full_name ?? "");
+      setAuthLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setProfileName(session?.user.user_metadata.full_name ?? "");
+
+      if (_event === "SIGNED_OUT") {
+        setFoodEntries([]);
+        setWaterEntries([]);
+        setDailyEntries([]);
+        setFamilyId(null);
+        setProfileMenuOpen(false);
+        setActivePage("Dashboard");
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (
+      !isDemo &&
+      session &&
+      familyId &&
+      (activePage === "Dashboard" || activePage === "History")
+    ) {
       const loadFoodEntries = async () => {
         const { data, error } = await supabase
           .from("food_entries")
@@ -261,7 +276,9 @@ function App() {
           createdBy: entry.created_by_label || "Family",
         }));
 
-        setFoodEntries(sharedEntries);
+        if (!cancelled) {
+          setFoodEntries(sharedEntries);
+        }
       };
       const loadWaterEntries = async () => {
         const { data, error } = await supabase
@@ -282,7 +299,9 @@ function App() {
           time: entry.entry_time,
         }));
 
-        setWaterEntries(sharedEntries);
+        if (!cancelled) {
+          setWaterEntries(sharedEntries);
+        }
       };
 
       const loadDailyEntries = async () => {
@@ -307,14 +326,20 @@ function App() {
           notes: entry.notes ?? "",
         }));
 
-        setDailyEntries(sharedEntries);
+        if (!cancelled) {
+          setDailyEntries(sharedEntries);
+        }
       };
 
       loadFoodEntries();
       loadWaterEntries();
       loadDailyEntries();
     }
-  }, [activePage, familyId]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activePage, familyId, isDemo, session]);
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#101B35] text-[#D6AD55]">
@@ -334,13 +359,13 @@ function App() {
     return (
       <Auth
         onTryDemo={() => {
-  sessionStorage.removeItem("matfuel-demo-catalog");
+          sessionStorage.removeItem("matfuel-demo-catalog");
 
-  setFoodEntries(demoFoodEntries);
-  setWaterEntries(demoWaterEntries);
-  setDailyEntries(demoDailyEntries);
-  setIsDemo(true);
-}}
+          setFoodEntries(demoFoodEntries);
+          setWaterEntries(demoWaterEntries);
+          setDailyEntries(demoDailyEntries);
+          setIsDemo(true);
+        }}
       />
     );
   }
@@ -361,11 +386,11 @@ function App() {
 
           <button
             onClick={() => {
-  sessionStorage.removeItem("matfuel-demo-catalog");
+              sessionStorage.removeItem("matfuel-demo-catalog");
 
-  setIsDemo(false);
-  setActivePage("Dashboard");
-}}
+              setIsDemo(false);
+              setActivePage("Dashboard");
+            }}
             className="mt-6 rounded-xl bg-[#D6AD55] px-6 py-3 font-semibold text-[#101B35] transition hover:brightness-110"
           >
             Return to MatFuel
@@ -527,81 +552,55 @@ function App() {
     });
 
     const checkInExportData = sortedDates.flatMap((date) =>
-  dailyEntries
-    .filter((entry) => normalizeDate(entry.date) === date)
-    .map((entry) => ({
-      Date: date,
-      "Check-In": entry.checkInTime,
-      "Weight (lbs)": entry.weight?.trim()
-        ? Number(entry.weight)
-        : "",
-      Energy: entry.energy,
-      Sleep: entry.sleep,
-      Notes: entry.notes ?? "",
-    })),
-);
-const foodExportData = sortedDates.flatMap((date) =>
-  foodEntries
-    .filter((entry) => normalizeDate(entry.date) === date)
-    .map((entry) => ({
-      Date: date,
-      Time: entry.time,
-      Meal: entry.meal,
-      Food: entry.foodName,
-      Amount: entry.amount,
-      Unit: entry.unit,
-      Calories: entry.calories ?? "",
-      "Calorie Status": entry.calories == null
-        ? "Unknown"
-        : "Known",
-      "Recorded By": entry.createdBy,
-      Notes: entry.notes ?? "",
-    })),
-);
-const waterExportData = sortedDates.flatMap((date) =>
-  waterEntries
-    .filter((entry) => normalizeDate(entry.date) === date)
-    .map((entry) => ({
-      Date: date,
-      Time: entry.time,
-      "Water (oz)": entry.amount,
-    })),
-);
+      dailyEntries
+        .filter((entry) => normalizeDate(entry.date) === date)
+        .map((entry) => ({
+          Date: date,
+          "Check-In": entry.checkInTime,
+          "Weight (lbs)": entry.weight?.trim() ? Number(entry.weight) : "",
+          Energy: entry.energy,
+          Sleep: entry.sleep,
+          Notes: entry.notes ?? "",
+        })),
+    );
+    const foodExportData = sortedDates.flatMap((date) =>
+      foodEntries
+        .filter((entry) => normalizeDate(entry.date) === date)
+        .map((entry) => ({
+          Date: date,
+          Time: entry.time,
+          Meal: entry.meal,
+          Food: entry.foodName,
+          Amount: entry.amount,
+          Unit: entry.unit,
+          Calories: entry.calories ?? "",
+          "Calorie Status": entry.calories == null ? "Unknown" : "Known",
+          "Recorded By": entry.createdBy,
+          Notes: entry.notes ?? "",
+        })),
+    );
+    const waterExportData = sortedDates.flatMap((date) =>
+      waterEntries
+        .filter((entry) => normalizeDate(entry.date) === date)
+        .map((entry) => ({
+          Date: date,
+          Time: entry.time,
+          "Water (oz)": entry.amount,
+        })),
+    );
     const worksheet = XLSX.utils.json_to_sheet(exportData);
 
-const checkInWorksheet = XLSX.utils.json_to_sheet(
-  checkInExportData,
-);
-const foodWorksheet = XLSX.utils.json_to_sheet(
-  foodExportData,
-);
-const waterWorksheet = XLSX.utils.json_to_sheet(
-  waterExportData,
-);
+    const checkInWorksheet = XLSX.utils.json_to_sheet(checkInExportData);
+    const foodWorksheet = XLSX.utils.json_to_sheet(foodExportData);
+    const waterWorksheet = XLSX.utils.json_to_sheet(waterExportData);
 
-const workbook = XLSX.utils.book_new();
+    const workbook = XLSX.utils.book_new();
 
-XLSX.utils.book_append_sheet(
-  workbook,
-  worksheet,
-  "Daily Summary",
-);
-XLSX.utils.book_append_sheet(
-  workbook,
-  foodWorksheet,
-  "Food Log",
-);
-XLSX.utils.book_append_sheet(
-  workbook,
-  waterWorksheet,
-  "Hydration Log",
-);
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Daily Summary");
+    XLSX.utils.book_append_sheet(workbook, foodWorksheet, "Food Log");
+    XLSX.utils.book_append_sheet(workbook, waterWorksheet, "Hydration Log");
 
-XLSX.utils.book_append_sheet(
-  workbook,
-  checkInWorksheet,
-  "Daily Check-Ins",
-);
+    XLSX.utils.book_append_sheet(workbook, checkInWorksheet, "Daily Check-Ins");
     XLSX.writeFile(workbook, "MatFuel-Data.xlsx");
   };
 
@@ -763,6 +762,10 @@ XLSX.utils.book_append_sheet(
                   <button
                     type="button"
                     onClick={() => {
+                      sessionStorage.removeItem("matfuel-demo-catalog");
+                      setFoodEntries([]);
+                      setWaterEntries([]);
+                      setDailyEntries([]);
                       setIsDemo(false);
                       setActivePage("Dashboard");
                     }}
@@ -841,8 +844,19 @@ XLSX.utils.book_append_sheet(
                       <button
                         type="button"
                         onClick={async () => {
-                          await supabase.auth.signOut();
+                          const { error } = await supabase.auth.signOut();
+
+                          if (error) {
+                            console.error("Error signing out:", error);
+                            return;
+                          }
+
+                          setFoodEntries([]);
+                          setWaterEntries([]);
+                          setDailyEntries([]);
+                          setFamilyId(null);
                           setProfileMenuOpen(false);
+                          setActivePage("Dashboard");
                         }}
                         className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 transition hover:bg-red-500/10"
                       >
@@ -968,6 +982,7 @@ XLSX.utils.book_append_sheet(
                 familyId={familyId ?? ""}
                 isDemo={isDemo}
                 setDemoEntries={setWaterEntries}
+                demoEntries={waterEntries}
               />
             </section>
           ) : activePage === "Daily Log" ? (
@@ -975,6 +990,7 @@ XLSX.utils.book_append_sheet(
               <DailyLog
                 familyId={familyId ?? ""}
                 isDemo={isDemo}
+                demoEntries={dailyEntries}
                 setDemoEntries={setDailyEntries}
               />
             </section>

@@ -23,7 +23,12 @@ interface FoodLogProps {
   demoEntries: FoodEntry[];
   setDemoEntries: React.Dispatch<React.SetStateAction<FoodEntry[]>>;
 }
-function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
+function FoodLog({
+  familyId,
+  isDemo,
+  demoEntries,
+  setDemoEntries,
+}: FoodLogProps) {
   const [dataError, setDataError] = useState("");
   const [dataMessage, setDataMessage] = useState("");
   const [foodName, setFoodName] = useState("");
@@ -50,11 +55,9 @@ function FoodLog({ familyId, isDemo, setDemoEntries }: FoodLogProps) {
       Snack: false,
     },
   );
-  const [entries, setEntries] = useState<FoodEntry[]>(() => {
-    const saved = localStorage.getItem("matfuel-food-entries");
-
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [entries, setEntries] = useState<FoodEntry[]>(() =>
+  isDemo ? demoEntries : [],
+);
   const [foodDate, setFoodDate] = useState(
     new Date().toISOString().split("T")[0],
   );

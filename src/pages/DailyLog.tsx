@@ -14,13 +14,19 @@ export interface DailyEntry {
 interface DailyLogProps {
   familyId: string;
   isDemo: boolean;
+  demoEntries: DailyEntry[];
   setDemoEntries: React.Dispatch<React.SetStateAction<DailyEntry[]>>;
 }
 
-function DailyLog({ familyId, isDemo, setDemoEntries }: DailyLogProps) {
+function DailyLog({
+  familyId,
+  isDemo,
+  demoEntries,
+  setDemoEntries,
+}: DailyLogProps) {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
-  const [dataLoading, setDataLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(!isDemo);
 const [dataError, setDataError] = useState("");
 
   const [checkInTime, setCheckInTime] = useState("Morning");
@@ -28,10 +34,9 @@ const [dataError, setDataError] = useState("");
   const [energy, setEnergy] = useState("Good");
   const [sleep, setSleep] = useState("Good");
   const [notes, setNotes] = useState("");
-  const [entries, setEntries] = useState<DailyEntry[]>(() => {
-    const saved = localStorage.getItem("matfuel-daily-entries");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [entries, setEntries] = useState<DailyEntry[]>(() =>
+  isDemo ? demoEntries : [],
+);
   useEffect(() => {
   const loadDailyEntries = async () => {
     setDataLoading(true);

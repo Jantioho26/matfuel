@@ -20,6 +20,7 @@ export interface WaterEntry {
 interface HydrationProps {
   familyId: string;
   isDemo: boolean;
+  demoEntries: WaterEntry[];
   setDemoEntries: React.Dispatch<React.SetStateAction<WaterEntry[]>>;
 }
 const getLocalDateString = (date = new Date()) => {
@@ -30,7 +31,12 @@ const getLocalDateString = (date = new Date()) => {
   return `${year}-${month}-${day}`;
 };
 
-function Hydration({ familyId, isDemo, setDemoEntries }: HydrationProps) {
+function Hydration({
+  familyId,
+  isDemo,
+  demoEntries,
+  setDemoEntries,
+}: HydrationProps) {
   const [amount, setAmount] = useState("8");
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
  const [dataLoading, setDataLoading] = useState(!isDemo);
@@ -40,10 +46,9 @@ function Hydration({ familyId, isDemo, setDemoEntries }: HydrationProps) {
   const [showEntries, setShowEntries] = useState(false);
   const [dataError, setDataError] = useState("");
 
-  const [entries, setEntries] = useState<WaterEntry[]>(() => {
-    const saved = localStorage.getItem("matfuel-water-entries");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [entries, setEntries] = useState<WaterEntry[]>(() =>
+  isDemo ? demoEntries : [],
+);
   const [waterDate, setWaterDate] = useState(
   () => getLocalDateString(),
 );
